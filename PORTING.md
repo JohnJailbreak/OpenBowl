@@ -1,8 +1,6 @@
 # Heisman 27 porting notes
 
-**Current release** — [Heisman 27 0.22.0, build 84.1](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-84.1) (bundle 24). The GitHub repository is now OpenBowl. The app remains Heisman 27. The 0.22.0 build uses `com.openbowl.heisman27`. Keep the NativePass scheme, executable and storage keys. Keep the old app installed. Export each occupied Dynasty or Career slot through Extras → Saves & Backups and import it into an empty slot of the same type in the new app. Verify the saves before removing the old app. This native offline adaptation for landscape iOS 16+ is still in progress. The starting point was the 0.2 passing drill. The online head-to-head service is deliberately outside this port.
-
-**In testing** — Heisman 27 0.23.0 (bundle 25), expanded College Exhibition audio.
+**Current release** — [Heisman 27 0.23.0, build 87.1](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-87.1) (bundle 25).
 
 Read this before starting a session. Update it at the end of every session, including sessions that leave a bug unresolved. See [AGENTS.md](AGENTS.md).
 
@@ -150,12 +148,13 @@ The gameplay checks also run scripted Texas–Florida State and Denver–Pittsbu
 
 ## Session log
 
-### December 20, 2026 · Heisman 27 0.23.0 · Situational audio · bundle 25
+### December 20, 2026 · Heisman 27 0.23.0 · Situational audio · build 87.1 · bundle 25
 
 - Selected 2,974 more recordings for interactive College Exhibition, including all three `call.bigFirst` takes. Added a first-down fallback and restricted snap calls to their recorded down and distance.
 - Added 44 paired rivalry openings and all 108 winner and opponent combinations for 54 rivalry results. Added exact spots, weather, route and throw details, defensive stops, turnovers, scoring drives, game milestones, kicks, period changes and overtime. A replay cannot count a snap twice. A quick snap cancels queued speech. Penalties, fake kicks, season stories and records that the model cannot verify remain out of scope.
-- Verified all 19 ZIPs. The first clean rebuild reproduced all 79 files before the yard-line pass. The final set contains 24 banks and 58 music files plus the catalog. The existing menu and 5,322 selected IDs are intact.
-- Added simulator assertions for first downs, formation and lane selection, a five-play 75-yard drive, punt spots and overtime situations. The branch workflow will run Swift, season, simulator and packaging checks.
+- Verified all 19 ZIPs. A clean build of the final selection reproduced all 83 resources byte for byte, including 24 indexed banks, 58 music tracks and the catalog. All 2,974 additions decoded with signal in FFmpeg. Checked 1,345 numeric takes against the recording index. Retained all 5,322 previous IDs.
+- [Branch 85.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/50675442728) passed the first set. [Branch 86.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/50676176408) passed Swift gameplay, full-season simulations, compilation, iPhone simulator and packaging checks on the expanded set. AVFoundation opened all 8,296 recordings. Added checks for first downs, formations, pass lanes, exact field positions, a five-play 75-yard drive, punt spots and overtime.
+- [PR 24](https://github.com/JohnJailbreak/OpenBowl/pull/24) merged as 3fcbf04 with the tested tree. [Main 87.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/50677562956) passed and published the [unsigned IPA](https://github.com/JohnJailbreak/OpenBowl/releases/download/build-87.1/Heisman-27-unsigned.ipa). Verified both artifact digests and ZIPs, the arm64 executable format, bundle ID, version, audio files and three big-first-down takes. The release IPA is 238,816,358 bytes with SHA-256 `bf8a3773120a0a203790ddfb71c29906b3aaa16102e9bb84655c37ac6220d639`.
 - Physical iPhone listening remains open. Try Florida at Florida State, rain and snow, a 20–39 yard conversion, fast snaps after a turnover and an overtime two-point attempt. Check that switching to NFL, high school or practice stops the broadcast.
 
 ### December 20, 2026 · Heisman 27 0.22.0 · College Exhibition commentary · build 84.1 · bundle 24
