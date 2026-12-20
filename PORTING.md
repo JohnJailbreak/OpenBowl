@@ -1,6 +1,6 @@
 # Heisman 27 porting notes
 
-**Current release** — [Heisman 27 0.21.0, build 82.1](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-82.1) (bundle 23). The GitHub repository is now OpenBowl. The app remains Heisman 27. The 0.22.0 build uses `com.openbowl.heisman27`. Keep the NativePass scheme, executable and storage keys. Move older saves via Extras → Saves & Backups. This native offline adaptation for landscape iOS 16+ is still in progress. The starting point was the 0.2 passing drill. The online head-to-head service is deliberately outside this port.
+**Current release** — [Heisman 27 0.22.0, build 84.1](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-84.1) (bundle 24). The GitHub repository is now OpenBowl. The app remains Heisman 27. The 0.22.0 build uses `com.openbowl.heisman27`. Keep the NativePass scheme, executable and storage keys. Keep the old app installed. Export each occupied Dynasty or Career slot through Extras → Saves & Backups and import it into an empty slot of the same type in the new app. Verify the saves before removing the old app. This native offline adaptation for landscape iOS 16+ is still in progress. The starting point was the 0.2 passing drill. The online head-to-head service is deliberately outside this port.
 
 Read this before starting a session. Update it at the end of every session, including sessions that leave a bug unresolved. See [AGENTS.md](AGENTS.md).
 
@@ -148,12 +148,15 @@ The gameplay checks also run scripted Texas–Florida State and Denver–Pittsbu
 
 ## Session log
 
-### December 20, 2026 · Heisman 27 0.22.0 · College Exhibition commentary · bundle 24
+### December 20, 2026 · Heisman 27 0.22.0 · College Exhibition commentary · build 84.1 · bundle 24
 
 - Applied the commentary guide to game events, including pre-snap context, live plays, timeouts, late leads, overtime and verified rivalry results. Unsupported events such as penalty decisions stay silent. See the [audio guide](AudioArchive) for cue and compression rules.
 - Replaced the old embedded effects. Restricted gameplay audio to interactive College Exhibition and kept title and menu audio. Set the session to playback for Silent Mode. Changed Debug and Release to the new bundle ID. Older saves require export and import.
 - Locally verified all 19 source ZIPs, indexed offsets, FFmpeg decoding and signal for 5,322 selected clips in 16 banks and 58 standalone tracks. Added simulator checks for AVFoundation, the bundle ID, playback category, cue cancellation, PA completeness and a late lead.
-- Branch and release verification pending. On an iPhone, check the Silent switch, media volume, speaker toggle, interruptions, a quick snap after a score and the transfer of an exported save.
+- A clean rebuild from the original ZIPs reproduced all 75 audio files byte for byte. Verified numeric selectors for field position, gain, loss and scores. The selection retains all 748 previous recordings and adds 4,574 more.
+- [Branch 83.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/50642013386) passed Swift gameplay checks, full-season simulations, the iOS build and iPhone simulator tests, including opening every selected ID in AVFoundation.
+- [PR 23](https://github.com/JohnJailbreak/OpenBowl/pull/23) merged as 472bd6b with the tested tree. [Main 84.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/50643510624) passed and published the [unsigned IPA](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-84.1). Verified the release tag, arm64 executable, identifier and version. All 249 files inside the two IPAs matched. The release IPA is 170,513,441 bytes with SHA-256 `ad7869484af567713c7a23897faa23f267f0ee206d06ec0eff916d5d9f6b0710`.
+- No physical iPhone test yet. On an iPhone, check the Silent switch, media volume, speaker toggle, interruptions, a quick snap after a score and the transfer of an exported save.
 
 ### December 20, 2026 · Heisman 27 0.21.0 · Menu music and College Exhibition · build 82.1 · bundle 23
 
