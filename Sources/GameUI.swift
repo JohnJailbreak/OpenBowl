@@ -711,6 +711,7 @@ extension Desk {
         let bonus = linked ? (side==0 ? program.staff[0]/4 : -program.staff[1]/4) : 0
         let previous = match
         match.simulateSnap(attack:bound((a.offense+line)/2+bonus,1,10),defense:(d.defense+shell)/2)
+        Audio.shared.college.skippedSnap(previous,match)
         reactToPlay(previous)
         GameDiagnostics.shared.event("RESOLVE","sim=true from=\(previous.stage.rawValue) sideBefore=\(side) \(match.diagnosticState)")
     }
@@ -921,7 +922,7 @@ extension Desk {
     }
     private func confirmPlay() {
         liveHUD()
-        Audio.shared.college.lineup(match,players:DepthChart(rosters[match.side]),returning:false)
+        Audio.shared.college.lineup(match,players:DepthChart(rosters[match.side]),returning:false,formation:scene.result.formation)
     }
     func snap(returning: Bool = false,change: Bool = true,decision: Bool = false) {
         let context = match.playContext
@@ -980,7 +981,7 @@ extension Desk {
             "arm=\(ratings[1]) accuracy=\(ratings[0]) speed=\(pace) \(match.diagnosticState)")
         liveHUD()
         if change && !decision {
-            Audio.shared.college.lineup(match,players:offense,returning:returning)
+            Audio.shared.college.lineup(match,players:offense,returning:returning,formation:model.formation)
         }
     }
     // Compact 640 x 56 layout seen in the phone recording. Keep the
@@ -1447,7 +1448,7 @@ extension Desk {
             let before = self.match.score, wasTry = self.match.tryPlay
             let previous = self.match
             self.match.resolve(p,cpuOffense:!self.humans[side],runoffSeconds:taken,timeoutCalled:self.stopAtWhistle)
-            Audio.shared.college.resolved(previous,self.match)
+            Audio.shared.college.resolved(previous,self.match,play:p)
             self.reactToPlay(previous)
             GameDiagnostics.shared.event("RESOLVE","from=\(previous.stage.rawValue) sideBefore=\(side) runoff=\(taken) " +
                 "timeout=\(self.stopAtWhistle) heldMs=\(Int((CACurrentMediaTime()-start)*1000)) \(self.match.diagnosticState)")
@@ -1697,7 +1698,7 @@ extension Desk {
             guard let self, self.kickState != nil else { return }
             let previous = self.match
             self.match.resolveKick(k); self.kickState = nil
-            Audio.shared.college.resolved(previous,self.match)
+            Audio.shared.college.resolved(previous,self.match,kick:k)
             self.reactToPlay(previous,goal:!k.punt)
             GameDiagnostics.shared.event("RESOLVE","kick=true sideBefore=\(side) \(self.match.diagnosticState)")
             self.possession(side,quarter)
