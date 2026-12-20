@@ -140,7 +140,7 @@ jobs:
           sha256=$(sha256sum "$ipa" | cut -d' ' -f1)
           {
             printf '**[Download Heisman 27 for iOS](%s/%s/releases/download/%s/Heisman-27-unsigned.ipa)** · iOS 16+ · Landscape\n\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$tag"
-            echo 'Sign the unsigned IPA for your device. To keep an existing save, update in place with the same signing identity and bundle ID.'
+            echo 'Sign the unsigned IPA for your device. If the bundle ID changes, export saves from the old app and import them in the new app.'
             echo
             if grep -Fxq "## $VERSION" RELEASE.md; then
               awk -v heading="## $VERSION" '/^## /{active=($0==heading); next} active' RELEASE.md
