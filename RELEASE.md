@@ -1,5 +1,16 @@
 # Heisman 27 release notes
 
+## 0.22.0
+
+### College Exhibition commentary and sound
+
+**Moving from 0.21.0 or earlier?** The bundle ID changed to `com.openbowl.heisman27`. Keep the previous app installed and export each save through **Extras → Saves & Backups**. Import the files in the new app and check each slot before removing the old app.
+
+- The offline audio collection now has 5,322 recordings. Listen for matchup introductions, down and distance, receiver names, pressure, turnovers, kick calls, chants, weather, referee voices and PA announcements.
+- A new snap clears the previous commentary. The announcer waits for confirmed points to call a lead change.
+- Gameplay sound is limited to interactive College Exhibition. Menu music and button sounds remain available across the menus.
+- Sound plays in Silent Mode and follows your media volume. Use the speaker button to mute the game.
+
 ## 0.21.0
 
 ### Menu music and College Exhibition sound

@@ -37,7 +37,7 @@ Heisman 27 runs natively in landscape with UIKit and SpriteKit. The fields, rost
 
 1. Download the **unsigned IPA** from the [latest release](https://github.com/JohnJailbreak/OpenBowl/releases/latest). The source ZIP contains the project files.
 2. Sign the IPA for your device with your usual sideloading tool, then install on iOS 16 or newer.
-3. Updating from **NativePass**? Export your saves under **Extras → Saves & Backups** first. Install over the existing copy with the same signing identity and bundle ID. The new name and icon use the existing save format.
+3. **Moving from 0.21.0 or earlier?** Starting with 0.22.0 the bundle ID is `com.openbowl.heisman27`. Keep the old app installed. Export each active slot under **Extras → Saves & Backups**, import the files into the new app and verify the saves before removing the old copy.
 
 ## Explore the artwork
 
@@ -74,9 +74,9 @@ In **Extras**, hold **Export Debug Log** for just over half a second, then choos
 
 ### Music and College Exhibition audio
 
-Use the speaker button on Home, Play or Extras to mute or resume sound. The title has its own loop. The 57-track menu playlist keeps playing as you change tabs and select teams.
+Use the speaker button on Home, Play or Extras to mute or resume sound. Sound works in Silent Mode and follows the device media volume. The title has its own loop. The 57-track menu playlist keeps playing as you change tabs and select teams.
 
-Play a **College Exhibition** to hear live calls, school touchdown music, on-field effects and crowd swells. School-specific calls and bands cover all 138 FBS teams. Other schools get general calls. The new field sounds stay out of NFL, high school, Dynasty, Career, practice and full-game simulations.
+Play a **College Exhibition** to hear matchup introductions, down and distance, live calls, field voices, school chants, crowd swells and stadium announcements. Quick snaps interrupt the previous call. Lead changes follow the confirmed score. School-specific calls and bands cover all 138 FBS teams. Other schools get general calls. Gameplay is silent in NFL, high school, Dynasty, Career, practice and full-game simulations.
 
 See the [audio guide](AudioArchive) to search the full recording index or rebuild the offline selection.
 

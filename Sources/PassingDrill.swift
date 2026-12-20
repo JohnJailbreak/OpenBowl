@@ -1722,7 +1722,7 @@ struct PassingDrill {
     var diveFrame: Int { min(2,(SkillMove.diveTicks-dive)*8/60) }
     var caught: Bool { !handoff && (carrier ?? -1) >= 0 }
     private var sidestep = 2.1
-    private var cutTick = -1
+    private(set) var cutTick = -1
     var handoff = false
     private(set) var kickoff: Kickoff?
     var escortTraits = [[Int]](), pursuitTraits = [[Int]]()
@@ -2395,6 +2395,7 @@ struct PassingDrill {
     // Frame of arrival matters only to the decision. Physical contact is
     // resolved separately. A retreating defender cannot hurry a throw.
     private var pocketDistance: Double { threat.pressure }
+    var underPressure: Bool { pocketDistance < 45 }
     private var threat: (pressure: Double, arrival: Double) {
         var nearest = 9999.0, arrival = Double.infinity
         func measure(_ d: Runner) {

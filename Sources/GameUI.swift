@@ -687,6 +687,8 @@ extension Desk {
             weather = 0
         }
         if match.wind == nil { match.wind = .weather(weather) }
+        Audio.shared.college.configure(teams,home:stadiumID,venue:neutral == nil ? id:nil,
+                                       weather:weather,light:light,wind:match.wind?.speed ?? 0)
         calls = 3; coverage = 2; disguise = -1
         scene.art = uniforms()
         scene.stadium(Campus.team(id),weather:weather,neutral:neutral,visitors:Campus.team(teams[0]),
@@ -713,6 +715,7 @@ extension Desk {
         GameDiagnostics.shared.event("RESOLVE","sim=true from=\(previous.stage.rawValue) sideBefore=\(side) \(match.diagnosticState)")
     }
     func simulateAll() {
+        Audio.shared.college.enter(.other)
         for _ in 0..<500 {
             if match.stage == .final { break }
             simulateOne()
@@ -789,7 +792,6 @@ extension Desk {
             snap(returning:true)
             return
         }
-        if Audio.shared.college.live { Audio.shared.cue("kick",0.8) }
         let previous = match.quarter
         let last = kicker?.name.split(separator:" ").last.map(String.init)
         let school = Campus.team(teams[team])
@@ -851,7 +853,7 @@ extension Desk {
         if !cpu, let decision = match.kickChoice {
             let pat = decision == .extraPoint
             // Leave the actual next formation behind the fourth-down question.
-            snap()
+            snap(decision:true)
             timer?.invalidate(); timer = nil; playing = false
             pitch.isUserInteractionEnabled = false
             let punt = decision == .punt
@@ -864,10 +866,11 @@ extension Desk {
             let card = key(question,pat ? box(149,112,182,30):box(111,112,258,30)) {}
             card.layer.shadowOpacity = 0; card.isEnabled = false
             key(pat ? "1 PT":down.uppercased(),box(pat ? 98:108,178,88,32)) {
-                if pat { self.kick(false) } else { self.liveHUD() }
+                if pat { self.kick(false) }
+                else { self.confirmPlay() }
             }
             key(pat ? "2 PT":(punt ? "PUNT":"FIELD GOAL"),box(pat ? 290:280,178,88,32)) {
-                if pat { self.match.stage = .two; self.liveHUD() }
+                if pat { self.match.stage = .two; self.confirmPlay() }
                 else { self.kick(punt) }
             }
             scoreBug()
@@ -887,6 +890,7 @@ extension Desk {
             calls = 3; kickoffPage(halftime:true)
         } else if quarter != match.quarter {
             calls = 3; stagePage(1300)
+            Audio.shared.college.period(match)
             let title = quarter > 4 ? "Overtime" : "End of "+["1st","2nd","3rd","4th"][quarter-1]+" quarter"
             banner(title)
             continueArea {
@@ -915,7 +919,11 @@ extension Desk {
         },for:.touchUpInside)
         board.insertSubview(area,at:0)
     }
-    func snap(returning: Bool = false,change: Bool = true) {
+    private func confirmPlay() {
+        liveHUD()
+        Audio.shared.college.lineup(match,players:DepthChart(rosters[match.side]),returning:false)
+    }
+    func snap(returning: Bool = false,change: Bool = true,decision: Bool = false) {
         let context = match.playContext
         if change {
             concept = Playbook.choose(down:match.downs,need:match.distance,yard:match.ball,avoiding:concept,
@@ -971,9 +979,8 @@ extension Desk {
         GameDiagnostics.shared.event("LINEUP","side=\(side) edge=\(edge) coverage=\(pattern) disguise=\(disguise) " +
             "arm=\(ratings[1]) accuracy=\(ratings[0]) speed=\(pace) \(match.diagnosticState)")
         liveHUD()
-        if change && !returning && match.stage == .scrimmage && match.downs == 1 &&
-           match.distance == 10 && match.exactLine < 100 {
-            Audio.shared.college.firstAndTen()
+        if change && !decision {
+            Audio.shared.college.lineup(match,players:offense,returning:returning)
         }
     }
     // Compact 640 x 56 layout seen in the phone recording. Keep the
@@ -1118,6 +1125,7 @@ extension Desk {
         clockButton?.removeFromSuperview(); clockButton = nil
         board.viewWithTag(840+10*team+match.timeouts[team])?.alpha = 0.24
         Audio.shared.cue("timeout",0.65)
+        Audio.shared.college.timeout(team,match:match)
         scene.timeoutCallout()
     }
 
@@ -1362,7 +1370,7 @@ extension Desk {
         if !passed && scene.result.flight != nil {
             passed = true
             Audio.shared.cue("throw")
-            Audio.shared.college.pass()
+            Audio.shared.college.pass(scene.result)
         }
         if !scene.preSnap && !scene.result.returning && phaseButton != nil {
             snapBar?.removeFromSuperview(); phaseButton?.removeFromSuperview()
@@ -1393,7 +1401,6 @@ extension Desk {
                 }
             }
             Audio.shared.college.finish(play,match:match,teams:teams)
-            if play.crowdDrop && !Audio.shared.college.live { Audio.shared.cue("bounce",0.7) }
             if play.result == .touchdown || play.pickSix { Audio.shared.cue("audience_fg",0.62) }
             else if play.result == .breakup || play.result == .miss { Audio.shared.cue("audience_dis",0.32) }
             else if play.tackler != nil || play.result == .sack || play.returnTackler != nil { Audio.shared.impact(big:play.result == .sack) }
@@ -1440,6 +1447,7 @@ extension Desk {
             let before = self.match.score, wasTry = self.match.tryPlay
             let previous = self.match
             self.match.resolve(p,cpuOffense:!self.humans[side],runoffSeconds:taken,timeoutCalled:self.stopAtWhistle)
+            Audio.shared.college.resolved(previous,self.match)
             self.reactToPlay(previous)
             GameDiagnostics.shared.event("RESOLVE","from=\(previous.stage.rawValue) sideBefore=\(side) runoff=\(taken) " +
                 "timeout=\(self.stopAtWhistle) heldMs=\(Int((CACurrentMediaTime()-start)*1000)) \(self.match.diagnosticState)")
@@ -1511,7 +1519,6 @@ extension Desk {
     func pausePage() {
         if fieldTest != nil { fieldTests(); return }
         GameDiagnostics.shared.event("PAUSE","playing=\(playing) replay=\(scene.replaying) tick=\(scene.result.ticks) \(match.diagnosticState)")
-        if playing { Audio.shared.cue("timeout",0.35) }
         scene.pauseGame()
         screen(navy,field:true)
         pitch.isPaused = true
@@ -1611,6 +1618,7 @@ extension Desk {
         }
         if !punt, let wind = match.wind { state.wind = wind; state.leftward = leftward }
         stagePage(state.line)
+        Audio.shared.college.setKick(state,match:match)
         kickState = state
         GameDiagnostics.shared.event("KICK","start punt=\(punt) cpu=\(cpu) left=\(leftward) wind=\(state.wind.speed),\(state.wind.direction) \(match.diagnosticState)")
         if !cpu && !punt { windPanel(kicking:true) }
@@ -1662,11 +1670,10 @@ extension Desk {
                     "ball=\(k.ball.debugPair) pressure=\(k.crowdStrength) result=\(k.outcome.map { String(describing:$0) } ?? "-")")
             }
             if old == .snap && k.phase == .flight {
-                Audio.shared.cue("kick",0.8)
-                if k.punt { Audio.shared.college.punt(on:match.downs) }
+                Audio.shared.college.kickContact(k.punt,down:match.downs)
             }
             if old == .flight && k.phase == .returning {
-                Audio.shared.college.effect("hands",0.5)
+                Audio.shared.college.puntReturn()
             }
         }
         kickState = k; scene.specialFrame(k); layer.setNeedsDisplay()
@@ -1690,6 +1697,7 @@ extension Desk {
             guard let self, self.kickState != nil else { return }
             let previous = self.match
             self.match.resolveKick(k); self.kickState = nil
+            Audio.shared.college.resolved(previous,self.match)
             self.reactToPlay(previous,goal:!k.punt)
             GameDiagnostics.shared.event("RESOLVE","kick=true sideBefore=\(side) \(self.match.diagnosticState)")
             self.possession(side,quarter)
@@ -1771,9 +1779,9 @@ extension Desk {
     }
     func finalScore() {
         GameDiagnostics.shared.event("FINAL",match.diagnosticState)
-        Audio.shared.cue("success")
         if linked { save(match) }
         boxScore(true)
+        Audio.shared.college.final(match)
     }
     func boxScore(_ final: Bool) {
         screen()

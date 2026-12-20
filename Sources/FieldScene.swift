@@ -648,10 +648,11 @@ final class FieldScene: SKScene, ObservableObject {
         let snapped = contest && preSnap
         if snapped {
             preSnap = false
-            if !model.returning { Audio.shared.college.snap() }
+            if !model.returning { Audio.shared.college.snap(model) }
         }
         let oldCarrier = model.carrier, wasLoose = model.phase == .loose
         let wasPicked = model.interceptor != nil
+        let wrapped = model.wrap != nil, cut = model.cutTick == model.ticks
         model.advance(dt * timeScale)
         if contest && Audio.shared.college.live {
             if (!wasPicked && model.interceptor != nil) ||
@@ -659,12 +660,15 @@ final class FieldScene: SKScene, ObservableObject {
                 Audio.shared.college.possession(model)
             }
             if !wasLoose && model.phase == .loose { Audio.shared.college.looseBall() }
+            if timeScale > 0 {
+                Audio.shared.college.movement(model,escaped:wrapped && model.wrap == nil,cut:cut)
+            }
         }
         traceState()
         if model.diveLaunch != lastLunge {
             lastLunge = model.diveLaunch
             GameDiagnostics.shared.event("LUNGE","tick=\(model.ticks) launch=\(lastLunge) ball=\(model.ballSpot.debugPair)")
-            Audio.shared.cue("lunge",0.47,rate:1.5)
+            Audio.shared.cue("lunge",0.47)
         }
         if contest && !wasPicked && model.interceptor != nil {
             // A held stick, throwing finger or jump tap must never count

@@ -32,6 +32,21 @@ Edit the selection after checking the audio and its context. Build into a clean 
 
 ## Playback
 
-The title loops until Tap to Start. The menu shuffles 57 full tracks without repeating a song during a rotation. The field mix is limited to interactive College Exhibition. Each scoring school with a matching recording gets its own call and a six-second band excerpt. Other schools get a generic call. The opening kick has 46 school matches and a general fallback.
+The title loops until Tap to Start. The menu shuffles 57 full songs and uses a recorded button sound. The speaker button controls the mix. The iOS playback category allows sound in Silent Mode and leaves output volume to the device. The field mix starts only for interactive College Exhibition. Muting, pausing and exiting stop field audio. Replays skip live triggers.
 
-Songs are stereo M4A files. Each short sound in a bank is also a complete AAC M4A file. To read a clip, use the bank, byte offset and length in `catalog.json`. The builder selects the active channels, folds quad crowd recordings to stereo, lifts crowd beds by 11 dB, trims quiet lead-ins on short cues and fades band clips. No network connection or source archive is required at runtime.
+The 5,322 recordings occupy about 146 MiB, including songs. Long tracks stream independently. Each short cue is a complete AAC M4A file inside one of 16 banks. Look up the bank, byte offset and length in `catalog.json`. Each bank is at most 10 MiB. The builder selects active channels, folds crowd and chant channels into stereo, mixes isolated analyst microphones, trims quiet lead-ins and fades excerpts. Booth and PA speech use 24 kHz AAC at 40 and 36 kb/s respectively. Music uses stereo AAC at 112 kb/s.
+
+## How calls are selected
+
+[CollegeAudio.swift](../Sources/CollegeAudio.swift) implements the applicable situations from *CFB 27 – Commentary and Play Calls*. Its 333 examples are suggestions. A call needs a matching recording and an event the game can verify. For example, the game has no penalty or replay-review decision to announce. The source index includes alternate takes and fragments, so playing every file in a category could announce an incorrect result.
+
+| Game event | Recording or rule |
+| --- | --- |
+| Opening and halftime | Match home venue, both schools or a shared conference and light setting. Fall back to an opening call. |
+| Lineup | Check possession, down, exact distance, goal line, clock, lead, overtime and home crowd. Wait for the fourth-down decision. |
+| Live play | Use runner, pressure, throw depth, catch location, deflection, escape, turnover and kick transitions. A snap cancels old speech and pending analysis. |
+| Whistle | Distinguish touchdowns, conversions, sacks, fourth-down stops, incompletions and recoveries. Leave space for analysis when the player waits. |
+| School and stadium | Each of the 138 FBS schools has a touchdown call and band excerpt. Other schools get a general call. Chants, surname calls and stadium PA use available matches only. |
+| Score and final | Wait for the model to apply points. Announce a lead change only when a trailing team moves ahead. Assemble a score only if every team and number is present. Match both schools and the actual winner for rivalry commentary. |
+
+The simulator opens every selected ID in AVFoundation, checks the sound routes and tests a fourth-quarter 14–18 comeback. When changing the selection, update counts in `checkBundle()` and audition the new cues on a device. Check both slow play and quick taps through cards.
