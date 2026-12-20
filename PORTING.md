@@ -2,6 +2,8 @@
 
 **Current release** — [Heisman 27 0.22.0, build 84.1](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-84.1) (bundle 24). The GitHub repository is now OpenBowl. The app remains Heisman 27. The 0.22.0 build uses `com.openbowl.heisman27`. Keep the NativePass scheme, executable and storage keys. Keep the old app installed. Export each occupied Dynasty or Career slot through Extras → Saves & Backups and import it into an empty slot of the same type in the new app. Verify the saves before removing the old app. This native offline adaptation for landscape iOS 16+ is still in progress. The starting point was the 0.2 passing drill. The online head-to-head service is deliberately outside this port.
 
+**In testing** — Heisman 27 0.23.0 (bundle 25), expanded College Exhibition audio.
+
 Read this before starting a session. Update it at the end of every session, including sessions that leave a bug unresolved. See [AGENTS.md](AGENTS.md).
 
 ## Reference builds
@@ -41,7 +43,7 @@ For the newer Florida–Florida State comparison, use RBC part 1 at 23–28 s fo
 | Matches | Exhibition, same-device alternating offense, CPU simulation, possessions, fractional spots, Stop Clock on offense and defense, four quarters, overtime, kick flight, 22-player punts and hash-aware field goals with a live rush while aiming, skippable kickoff commentary, live kickoff returns, pick-sixes, defensive conversions, replay, box scores and play log | Tune drive timing, clock stops, timeouts, CPU field goals, blocking, punt return lanes and onside kicks. Live kickoff returns use simplified blockers. Opposing kickoff returns use the simulated path. |
 | Dynasty | Five slots, weekly play and simulation, development, GPA, eligibility, facilities, staff, recruiting hours and visits, transfer rounds, standings, postseason and job changes | Dynamic schedules, FCS/D2 crossovers, conference championships, bowl assignments, awards, coach contracts, transfer competition and recruiting AI need more work. |
 | QB Career | Five slots, ten senior games, weighted grades, scouting interest, three visits, offers and Signing Day | The native demo ends at commitment. Other positions, full customization and college progression are absent. The supplied archive describes college progression as debug-only. |
-| Presentation | UIKit menus, full-width SpriteKit field, ABC, ESPN and CW college score graphics, CBS, ESPN and FOX pro layouts, 32 original NFL home fields, the neutral Super Bowl, 427 college home designs, bowl and rivalry art, animated sideline staff and chain markers, Stadium Pulse, bitmap Exhibition options, shadowed commentary, rain and snow layers, contact and recovery poses, an in-field pause menu, optional camera zoom, three replay modes and a 57-song menu playlist with contextual College Exhibition calls, stadium PA and field effects | Compare framing, colors and labels on a physical iPhone. Check lighting, camera motion, special-event fields, crowd animations and scorer timing. Rain lacks ground splashes. Team badges and stat icons are approximate. |
+| Presentation | UIKit menus, full-width SpriteKit field, ABC, ESPN and CW college score graphics, CBS, ESPN and FOX pro layouts, 32 original NFL home fields, the neutral Super Bowl, 427 college home designs, bowl and rivalry art, animated sideline staff and chain markers, Stadium Pulse, bitmap Exhibition options, shadowed commentary, rain and snow layers, contact and recovery poses, an in-field pause menu, optional camera zoom, three replay modes and a 57-song menu playlist with 6,936 total recordings, situational College Exhibition calls, stadium PA and field effects | Compare framing, colors and labels on a physical iPhone. Check lighting, camera motion, special-event fields, crowd animations and scorer timing. Rain lacks ground splashes. Team badges and stat icons are approximate. |
 
 ## JavaScript to Swift map
 
@@ -102,7 +104,7 @@ Names below refer to the supplied GameMaker build and its mod scripts. These are
 | `career-start.js`, `career-senior.js`, `career-recruit.js`, `career-core.js` | `Program.seniorGame`, `grade`, `visit`, `checkOffers`, `Desk.offers` | Senior-year loop with increasing grade weights and 60/92 interest thresholds. School discovery, visit bonuses and player progression are simplified. |
 | `html5game/v2`, `logos`, font, launcher icon and GameMaker atlases | [CollegeData.swift](Sources/CollegeData.swift), [SchoolData.swift](Sources/SchoolData.swift), [FieldArt.swift](Sources/FieldArt.swift) | The Pack tables use base64 over raw DEFLATE. Decode the tab-separated UTF-8 rows with `Campus.rows`. College IDs start at 32. `Campus.uniforms` unpacks the alternate uniform table in College.swift. High school IDs add 10,000. Each college mark is a 32 × 32 cell in a 20-column atlas. |
 | `snd_*.ogg` | [GameAudio.swift](Sources/GameAudio.swift) · `Audio` | Replaced the embedded effects with indexed recordings. Use the iOS playback category and the saved speaker setting. Gate gameplay by interactive College Exhibition. |
-| Supplied recording index, archive team labels and band selections | [CollegeAudio.swift](Sources/CollegeAudio.swift), `Audio`, `Desk.matchAudio`, `FieldScene.update`, `Desk.watchPlay`, `Desk.stepKick` | Title and menu playback, single announcer, sequenced PA, field and weather effects, school bands and chants. Dispatch live transitions once. Confirm scores in `resolved` after the model advances. See [selection.json](AudioArchive/selection.json) for clip IDs. |
+| Supplied recording index, archive team labels and band selections | [CollegeAudio.swift](Sources/CollegeAudio.swift), `Audio`, `Desk.matchAudio`, `FieldScene.update`, `Desk.watchPlay`, `Desk.stepKick` | Title and menu playback, single announcer, sequenced PA, field and weather effects, school bands and chants. Track throwaways and defensive tips in `PassingDrill`. Dispatch live transitions once. Count drives at resolution and discard incomplete summaries after simulated snaps. Confirm scores in `resolved` after the model advances. See [selection.json](AudioArchive/selection.json) for clip IDs. |
 
 ### Tracing a throw
 
@@ -147,6 +149,14 @@ The serial writer rotates three 512 KiB files in Application Support/Diagnostics
 The gameplay checks also run scripted Texas–Florida State and Denver–Pittsburgh exhibitions with four one-minute quarters, repeated snaps, both control paths and automated special teams. They check completion and state invariants. Scores vary. Overtime is deliberately settled with kicks.
 
 ## Session log
+
+### December 20, 2026 · Heisman 27 0.23.0 · Situational audio · bundle 25
+
+- Selected 1,614 more recordings for interactive College Exhibition, including all three `call.bigFirst` takes. Added a first-down fallback and restricted snap calls to their recorded down and distance.
+- Added weather and rivalry openings, route and throw details, defensive stops, turnovers, scoring drives, game milestones, kicks, period changes and overtime. A replay cannot count a snap twice. A quick snap cancels queued speech. Penalties, fake kicks, season stories and records that the model cannot verify remain out of scope.
+- Verified all 19 ZIPs. A clean rebuild reproduced all 79 bundled files byte for byte. Checked all 20 bank layouts and decoded every added clip with FFmpeg. All had signal. The existing menu and 5,322 selected IDs are intact.
+- Added simulator assertions for first downs, formation and lane selection, a five-play 75-yard drive, punt spots and overtime situations. The branch workflow will run Swift, season, simulator and packaging checks.
+- Physical iPhone listening remains open. Try Florida at Florida State, rain and snow, a 20–39 yard conversion, fast snaps after a turnover and an overtime two-point attempt. Check that switching to NFL, high school or practice stops the broadcast.
 
 ### December 20, 2026 · Heisman 27 0.22.0 · College Exhibition commentary · build 84.1 · bundle 24
 

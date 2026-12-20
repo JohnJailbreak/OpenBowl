@@ -1,5 +1,14 @@
 # Heisman 27 release notes
 
+## 0.23.0
+
+### College Exhibition audio
+
+- Added 1,614 recordings for interactive College Exhibition. The new calls cover 45 rivalry matchups, weather, formations, throws, catches, tackles, turnovers, kicks and overtime.
+- Fixed the missing big first-down call. A tackle after a 20–39 yard conversion now has three takes and a fallback.
+- Listen for scoring drive lengths, previous possessions, individual milestones and field reactions. A new snap clears unfinished commentary.
+- The four new compressed banks add about 35 MiB. The menu playlist, speaker setting and app ID are unchanged. Other game modes remain silent during play.
+
 ## 0.22.0
 
 ### College Exhibition commentary and sound

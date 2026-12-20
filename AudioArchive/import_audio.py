@@ -60,10 +60,10 @@ def encode(row, data, kind, output):
         limit = {'band': 6, 'chant': 7, 'bridge': 8, 'pads': 2.3, 'cheer': 4}[kind]
         length = min(limit, float(row['clip_seconds']))
         filters += [f'atrim=duration={length}', f'afade=t=out:st={length-1.2}:d=1.2']
-    if kind in ('fx', 'booth', 'pa', 'name', 'field'):
+    if kind in ('fx', 'booth', 'pa', 'name', 'field', 'extra'):
         filters += ['silenceremove=start_periods=1:start_duration=0.003:start_threshold=-55dB:start_silence=0.02']
     bitrate = '112k' if kind == 'music' else ('96k' if 'stereo' in pan else '64k')
-    if kind in ('booth', 'pa', 'name', 'field'):
+    if kind in ('booth', 'pa', 'name', 'field', 'extra'):
         # Keep dialogue mono and avoid storing a 48 kHz silent channel pair.
         filters.append('aresample=24000')
         bitrate = '40k' if kind == 'booth' else '36k'
@@ -81,12 +81,13 @@ def encode(row, data, kind, output):
 def build(directory, output, cache):
     groups = json.loads((HERE / 'selection.json').read_text())
     kinds = {}
-    roles = {'title':'music', 'menu':'music', 'band':'band', 'call':'booth',
+    roles = {'extra':'extra', 'title':'music', 'menu':'music', 'band':'band', 'call':'booth',
              'pa':'pa', 'name':'name', 'ref':'field', 'field':'field', 'chant':'chant',
              'intro':'bridge', 'interval':'bridge', 'halfTime':'bridge', 'pads':'pads',
              'roar':'cheer', 'wind':'weather', 'rain':'weather'}
     for group, ids in groups.items():
-        kind = roles.get(group.split('.')[0], 'fx')
+        # Keep the original banks byte-stable when adding situational dialogue.
+        kind = 'extra' if group == 'call.bigFirst' else roles.get(group.split('.')[0], 'fx')
         for clip in ids:
             if kinds.setdefault(clip, kind) != kind:
                 raise ValueError('Conflicting sample roles for ' + clip)

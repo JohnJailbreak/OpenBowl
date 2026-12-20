@@ -224,10 +224,28 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
             work(self)
         }
     }
-    private func analyze(_ key: String) {
-        later(1.65) { a in
-            if a.pa?.isPlaying != true { a.call(key,rank:0) }
+    @discardableResult
+    private func extra(_ key: String, rank: Int = 1) -> Bool {
+        say(["extra."+key],rank:rank)
+    }
+    // Wait out the actual call. A new snap, leaving the field or muting
+    // invalidates the timer. Never let analysis displace a live result.
+    private func analysis(_ key: String, prefix: String = "extra.") {
+        let remaining = voice.map { max(0,$0.duration-$0.currentTime) } ?? 0
+        later(max(1.25,remaining+0.14)) { a in
+            if a.pending.isEmpty && a.voice?.isPlaying != true {
+                a.say([prefix+key],rank:0)
+            }
         }
+    }
+    private func analyze(_ key: String) { analysis(key,prefix:"call.") }
+    private func reaction(_ key: String) {
+        guard live, let sound = next("extra."+key,cooldown:12) else { return }
+        // Share a single small crowd/field voice channel across events.
+        effects["reaction"]?.stop()
+        effects["reaction"] = sound
+        sound.volume = 0.13
+        sound.play()
     }
     private func stadiumMusic(_ key: String,_ level: Float) {
         guard live, let sound = next(key,cooldown:5) else { return }
@@ -244,12 +262,20 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
     private var nextStep = 0, nextRead = 0, runStart = 0
     private var names = [String]()
     private var closingMiss = false, longWinner = false, contactAtRelease = false
+    private var weather = 0
+    private var drive = Drive(), previous = [String?](repeating:nil,count:2)
+    private var priorPlay = Previous.none, context: Match?
+    private var snapState = SnapState()
+    private var lastPlayTD = false
     private var team: Int { teams[offense] }
     private func location(_ side: Int) -> String { side == home ? "home":"away" }
 
     func configure(_ ids: [Int],home: Int,venue: Int?,weather: Int,light: Int,wind: Int) {
         guard scene == .exhibition else { return }
         self.teams = ids; self.home = home; self.venue = venue
+        self.weather = weather
+        drive = Drive(); previous = [nil,nil]; priorPlay = .none; context = nil
+        snapState = SnapState(); lastPlayTD = false
         night = light == 4; opening = true; newDrive = true
         lastMiss = false; closingMiss = false; longWinner = false; red = false
         weatherKey = weather == 1 ? "rain":(wind >= 3 ? "wind":nil)
@@ -275,6 +301,15 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         // A real home venue, a conference game or a complete visitor / host
         // pair can introduce this exhibition. Never imply rankings or stakes.
         let roll = Int.random(in:0..<4)
+        let pair = "rival."+String(min(host,visitor))+"."+String(max(host,visitor))
+        if roll != 0 && extra(pair) { return }
+        if roll != 1 {
+            if weather == 1 && extra("rainIntro") { return }
+            if weather == 2 && extra("snowIntro") { return }
+            if weatherKey == "wind" && extra("windIntro") { return }
+        }
+        if roll == 3 && host != visitor &&
+            (Campus.team(host).rival == visitor || Campus.team(visitor).rival == host) && extra("rival") { return }
         if roll == 0 && local && call("venue",team:host) { return }
         if roll == 1 && sameConference && call(matchup) { return }
         if roll == 2 && say(["call.visit."+String(visitor),"call.host."+String(host)]) { return }
@@ -283,20 +318,35 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
     func period(_ match: Match) {
         guard live else { return }
         stadiumMusic("interval",0.25)
+        let delta = abs(match.score[0]-match.score[1])
         switch match.quarter {
-        case 2: call(match.score[0] == match.score[1] ? "firstTied":"secondQuarter",rank:2)
-        case 4: call("fourthQuarter",rank:2)
+        case 2:
+            if match.score == [0,0] { extra("zeroQ1",rank:2) }
+            else if delta == 0 && Bool.random() { extra("tieQ1",rank:2) }
+            else { call(delta == 0 ? "firstTied":"secondQuarter",rank:2) }
+        case 4:
+            if match.score == [0,0] { extra("zeroQ3",rank:2) }
+            else if delta == 0 { extra("tieQ3",rank:2) }
+            else if delta >= 28 { extra("blowQ3",rank:2) }
+            else if delta <= 8 { extra("closeQ3",rank:2) }
+            else { call("fourthQuarter",rank:2) }
         case 5: call("ot",rank:3)
+        case 6: extra("doubleOT",rank:3)
         default: break
         }
     }
-    func lineup(_ m: Match, players: DepthChart, returning: Bool) {
+    func lineup(_ m: Match, players: DepthChart, returning: Bool, formation: Int) {
         guard live, teams.count == 2 else { return }
         offense = m.side; down = m.downs
         names = players.receivers.map { $0.surname.lowercased() }
         pressured = false; contactAtRelease = false; room = false
         nextStep = 0; nextRead = 0; runStart = 0
-        if returning || m.tryPlay { return }
+        context = m; snapState = SnapState()
+        if returning { return }
+        if m.tryPlay {
+            extra(Self.tryCall(m),rank:2)
+            return
+        }
         let first = newDrive, enteringRed = !red && m.exactBall >= 80
         red = m.exactBall >= 80; newDrive = false
         let distance = m.exactLine-m.exactBall
@@ -314,13 +364,29 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         } else if m.downs == 3 && offense != home && venue == teams[home] {
             stadiumMusic("chant.third."+String(teams[home]),0.29)
         }
-        if voice?.isPlaying == true || Int.random(in:0..<5) == 0 { return }
+        if enteringRed && offense == home { reaction("redZone") }
+        else if first && Bool.random() { reaction("pump") }
+        let recap = first ? previous[offense]:nil
+        if first { previous[offense] = nil }
+        if voice?.isPlaying == true { return }
+        if m.ot && first && m.otHalf == 1 && m.quarter <= 6 && m.score[0] == m.score[1]
+            && extra("otTied") { return }
+        if down == 4 && !m.ot {
+            let key = Self.fourthCall(m)
+            if extra(key) { return }
+        }
+        if first && m.quarter == 4 && (1...8).contains(m.score[1-offense]-m.score[offense])
+            && extra("lateOne") { return }
+        if let recap, !m.ot && extra(recap) { return }
+        if Int.random(in:0..<6) == 0 { return }
         if m.exactLine == 100 && call("goal"+String(down),team:team) { return }
         if m.ot && first && m.otHalf == 0 && m.quarter <= 6 && m.ball == 75 &&
             call(m.quarter == 5 ? "otFirst":"otSecond",team:team) { return }
         if m.quarter == 4 && m.clock <= 60 && (1...8).contains(m.score[offense]-m.score[1-offense])
             && call("protect",team:team) { return }
         if enteringRed && call("red",team:team) { return }
+        if let key = Self.followUp(m,priorPlay), extra(key) { return }
+        if Bool.random(), let key = Self.formationCall(formation), extra(key) { return }
         if down == 1 && m.distance == 10 && m.exactLine < 100 {
             if first && yard < 50 && call("drive."+String(yard)) { return }
             if Bool.random() && call((yard < 50 ? "own.":"their.")+String(mark)) { return }
@@ -357,9 +423,19 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         guard live else { return }
         generation += 1; clearSpeech(); band?.stop(); band = nil
         effect("hut",0.34); effect("pads",0.13)
-        if play.scheme == 0 { effect("field.blitz",0.17) }
-        if play.phase == .aiming && !play.handoff {
-            if !call("go"+String(down)) && Bool.random() { call("drop") }
+        if play.scheme == 0 {
+            if play.shownCall == 0 && Bool.random() { reaction("blitzShow") }
+            else { effect("field.blitz",0.17) }
+        }
+        guard play.phase == .aiming, !play.handoff, let m = context, !m.tryPlay else { return }
+        if [0,1,5,7].contains(play.formation) && Bool.random() && extra("gun") { return }
+        if down == 1 && m.distance == 10 && m.exactLine < 100 { extra("firstTen") }
+        else if down == 2 { call(Bool.random() ? "go2":"drop") }
+        else if down == 3 && m.exactLine == 100 { extra("thirdGoal") }
+        else if down == 3 && (6...12).contains(m.distance) { extra("thirdLong") }
+        else if down == 4 {
+            if Self.late(m) && m.score[m.side] < m.score[1-m.side] { extra("lateFourth") }
+            else { call("go4") }
         }
     }
     func pass(_ play: PassingDrill) {
@@ -369,6 +445,10 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         contactAtRelease = play.front.contains { $0.free && ($0.rusher.pos-play.qb.pos).length < 5 }
             || play.coverage.indices.contains { !play.blocked($0) && (play.coverage[$0].pos-play.qb.pos).length < 5 }
         pressured = pressured || play.underPressure
+        snapState.depth = depth
+        if Bool.random() { reaction(offense == home ? "goPass":"stopPass") }
+        guard !play.threwAway else { return }
+        if let key = releaseCall(play,target:target,depth:depth), extra(key,rank:2) { return }
         if target.x >= PassingDrill.goal { call("zonePass",rank:2) }
         else if depth >= 20 { call("deep",rank:2) }
         else if depth > 5 { call("pass") }
@@ -383,60 +463,89 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
             nextRead = tick+8
             if !pressured && play.underPressure {
                 pressured = true; call("heat",rank:2)
+            } else if !snapState.rolled && abs(play.qb.pos.y-play.takeoff.y) > 38 {
+                let left = play.qb.pos.y > play.takeoff.y
+                if (left && tick <= 120) || (!left && tick >= 120) {
+                    snapState.rolled = true
+                    extra(left ? "rollL":"rollR",rank:2)
+                }
             } else if !pressured && (132...139).contains(tick) { call("pocket") }
         }
         guard play.phase == .running else { return }
-        if escaped { call("escape",rank:2) }
-        else if cut { call("juke") }
+        if play.truckAt > snapState.lastTruck {
+            snapState.lastTruck = play.truckAt; snapState.escaped = true
+            extra("truck",rank:2)
+        } else if escaped {
+            snapState.escaped = true
+            call("escape",rank:2)
+        } else if cut {
+            snapState.cut = true
+            if room { extra("spaceJuke") } else { call("juke") }
+        }
         if tick >= nextStep {
             nextStep = tick+17
             if play.wrap == nil && !play.diving && play.runnerMotion.length > 0.8 {
                 effect("steps",0.075)
             }
         }
-        if !room && tick-runStart >= 45 && tick >= nextRead {
-            nextRead = tick+12
-            if play.interceptor != nil {
-                room = true
-                if !play.pickTouchback { call("pickReturn") }
-            } else if play.wrap == nil && play.coverage.allSatisfy({ ($0.pos-play.ballSpot).length > 110 }) {
-                room = true; call("room")
-            } else if play.carrier == -1 && play.ballSpot.x >= play.scrimmage {
-                room = true; call("rushLine")
-            }
+        if tick >= nextRead {
+            nextRead = tick+10
+            readRunner(play)
         }
     }
     func possession(_ play: PassingDrill) {
         guard live else { return }
         runStart = play.ticks; nextStep = runStart+10
         if play.interceptor != nil {
-            effect("hands",0.55)
+            effect("hands",0.55); reaction("fansPick")
+            let key = pickCall(play)
+            if let key, extra(key,rank:3) { return }
             call(play.deflections.count > 0 ? "pickTip":(play.catchHigh ? "jumpPick":"interception"),rank:3)
             return
         }
         if play.returning {
             effect("hands",0.48)
-            if !play.canKneel { call("return") }
+            if !play.canKneel { call("return"); reaction(offense == home ? "returnO":"returnD") }
         } else if play.carrier == -1 {
-            call("scramble")
+            if pressured { extra("pressureEscape",rank:2) }
+            else if Bool.random() { extra("pullDown") }
+            else { call("scramble") }
         } else if let index = play.carrier {
-            if !play.handoff { effect("hands",0.5) }
-            if names.indices.contains(index) && Bool.random() && say(["name."+names[index]],rank:2) { return }
-            if play.handoff { call("handoff"); return }
-            let y = abs(play.ballSpot.y-240)
-            if play.deflections.count > 0 { call("deflectCatch",rank:2) }
-            else if play.catchHigh { call("jump",rank:2) }
-            else if y > 140 { call("sideline",rank:2) }
-            else if play.coverage.allSatisfy({ ($0.pos-play.ballSpot).length > 95 }) { call("roomCatch",rank:2) }
-            else { call(y < 60 ? "middle":"catch",rank:2) }
+            if play.handoff {
+                if Bool.random() { reaction(offense == home ? "goRun":"stopRun") }
+                if let m = context, m.exactBall >= 97 { extra("goalRush") }
+                else if let m = context, m.downs == 3 && m.distance <= 3 { extra("thirdRush") }
+                else if Bool.random() { call("handoff") }
+                return
+            }
+            effect("hands",0.5)
+            let spot = play.ballSpot
+            snapState.caughtX = spot.x
+            snapState.open = play.coverage.allSatisfy { ($0.pos-spot).length > 95 }
+            if spot.x >= PassingDrill.goal { return } // Scoring call follows immediately.
+            if play.deflections.count > 0 { call("deflectCatch",rank:2); return }
+            if let key = catchCall(play,index:index), extra(key,rank:2) { return }
+            if play.catchHigh { call("jump",rank:2) }
+            else if names.indices.contains(index) && Bool.random() && say(["name."+names[index]],rank:2) { return }
+            else if abs(spot.y-240) > 140 { call("sideline",rank:2) }
+            else if snapState.open { call("roomCatch",rank:2) }
+            else { call(abs(spot.y-240) < 60 ? "middle":"catch",rank:2) }
         }
     }
-    func looseBall() { call("loose",rank:3) }
+    func looseBall() {
+        guard live else { return }
+        reaction("fansLoose")
+        if Bool.random() { extra("strip",rank:3) } else { call("loose",rank:3) }
+    }
 
-    private func touchdown(_ id: Int, kind: String = "score") {
-        if kind == "pickSix" || (!available("call.score."+String(id)) && kind != "score") {
+    private func touchdown(_ id: Int, kind: String = "score", detail: String? = nil) {
+        let specific = detail.map { extra($0,rank:4) } ?? false
+        if !specific && (kind == "pickSix" || (!available("call.score."+String(id)) && kind != "score")) {
             call(kind,rank:4)
-        } else { call("score",team:id,rank:4) }
+        } else if !specific { call("score",team:id,rank:4) }
+        stadiumScore(id)
+    }
+    private func stadiumScore(_ id: Int) {
         band?.stop(); band = nil
         stadiumMusic("band."+String(id),0.54)
         effect("field.fansTD",0.2)
@@ -451,15 +560,17 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         let role = location(side)
         let mark = m.exactBall+play.exactGain
         let stopped = play.tackler != nil || play.returnTackler != nil || result == .sack
-        let isMiss = result == .miss || result == .breakup
+        let isMiss = result == .miss || result == .breakup || result == .out
         lastMiss = isMiss
         closingMiss = isMiss && !m.ot && m.quarter == 4 && play.clockSeconds >= m.clock
         effects["pads"]?.stop()
         if result == .touchdown || play.pickSix {
             if !m.tryPlay {
-                touchdown(ids[play.pickSix ? 1-side:side],kind:play.pickSix ? "pickSix":(play.caught ? "passTD":"rushTD"))
+                score(play,match:m,team:ids[play.pickSix ? 1-side:side])
             } else if !play.pickSix {
-                call(play.caught ? "two":"twoRun",rank:4)
+                if Self.late(m) && m.score[side]+2 == m.score[1-side] && (!play.caught || snapState.caughtX >= PassingDrill.goal) {
+                    extra(play.caught ? "lateTiePass":"lateTie",rank:4)
+                } else { call(play.caught ? "two":"twoRun",rank:4) }
             }
             return
         }
@@ -467,11 +578,15 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
             effect("bounce",0.33); effect("field.missTalk",0.14)
             if m.tryPlay { call("twoMiss",rank:3) }
             else if m.downs == 4 { call("fourthMiss",rank:3) }
+            else if let key = missCall(play,match:m) { extra(key,rank:3) }
             else if m.downs == 3 { call("miss3",rank:3) }
             else if result == .breakup && play.landing.x >= PassingDrill.goal { call("zoneMiss",rank:3) }
             else { call("miss",rank:3) }
             if !m.tryPlay && m.downs < 4 {
-                if m.downs == 3 && contactAtRelease { analyze("boothThird") }
+                if play.crowdDrop && play.flight.map({ $0.ground.x >= PassingDrill.goal }) == true { analysis("endDrop") }
+                else if play.defenseTip { analysis("swat") }
+                else if play.deflections.count > 0 { analysis("tip") }
+                else if m.downs == 3 && contactAtRelease { analyze("boothThird") }
                 else if pressured { analyze("boothHeat") }
                 else if Int.random(in:0..<4) == 0 { analyze("boothMiss") }
             }
@@ -479,20 +594,30 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         }
         if result == .pick {
             if play.returnSafety { call("safety",rank:4); return }
+            reaction("pickVoices")
+            if !m.tryPlay { analysis(pickAnalysis(play,match:m)) }
             let defense = ids[1-side]
             announce(["pa."+location(1-side)+"Pick."+String(defense)])
             if side != home { stadiumMusic("chant.pick."+String(defense),0.32) }
             return
         }
         if result == .fumble || result == .recovered {
-            call(result == .fumble ? "recoverDefense":"recover",rank:4)
+            if result == .fumble {
+                reaction("fumbleVoices")
+                if Bool.random() { extra("defRecovery",rank:4) } else { call("recoverDefense",rank:4) }
+            } else if Self.late(m) && abs(m.score[0]-m.score[1]) <= 10 { extra("lateRecover",rank:4) }
+            else if Bool.random() { extra("ownRecovery",rank:4) }
+            else { call("recover",rank:4) }
+            if !m.tryPlay, let key = fumbleAnalysis(play) { analysis(key) }
             if result == .fumble {
                 announce(["pa."+location(1-side)+"Recover."+String(ids[1-side])])
             }
             return
         }
         if play.tookKnee {
-            call(play.returning ? "touchback":"kneel",rank:3)
+            if !play.returning && Self.late(m) && m.clock <= 30 && m.score[side]-m.score[1-side] > 8 {
+                extra("victory",rank:3)
+            } else { call(play.returning ? "touchback":"kneel",rank:3) }
             return
         }
         if stopped && Bool.random() { effect("whistle",0.13) }
@@ -504,32 +629,29 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         }
         if !m.tryPlay && mark <= 0 { call("safety",rank:4); effect("ref.safety",0.22); return }
         if result == .sack {
-            call(play.carrier == -1 ? "sackRun":"sack",rank:3)
-            effect("field.sackTalk",0.16)
-            if !pressured && play.ticks > 165 { analyze("boothSack") }
-        } else if !m.tryPlay && mark >= m.exactLine && mark < 99.95 {
-            let yards = play.gained
-            if stopped && down == 3 && mark-m.exactLine >= 4 { call("bigThird",rank:2) }
-            else if stopped && (20...39).contains(yards) { call("bigFirst",rank:2) }
-            else if stopped && !play.caught && (10...19).contains(yards) { call("firstRush",rank:2) }
-            else if !stopped || !call("firstTackle",team:id,rank:2) { call("first",rank:2) }
-            if side == home { stadiumMusic("chant.first."+String(id),0.29) }
-            effect(play.caught && yards >= 15 ? "field.passTalk":"field.firstTalk",0.16)
-        } else if !m.tryPlay && down == 4 {
-            call(stopped ? "fourthShort":"turnover",rank:3)
-            effect("field.stopTalk",0.17)
-        } else if stopped {
-            if down == 3 && m.exactLine-mark <= 2 { call("thirdShort",rank:2) }
-            else if play.gained < 0 {
-                call("loss",rank:2)
-                if play.handoff, let i = play.tackler, play.pickup.indices.contains(i),
-                   play.pickup[i] == -1 && !play.blocked(i) { analyze("boothLoss") }
+            sack(play,match:m)
+        } else if !m.tryPlay {
+            let converted = mark >= m.exactLine && mark < 99.95
+            let net = m.exactLine-mark
+            if converted {
+                firstDown(play,match:m,stopped:stopped)
+                if side == home { stadiumMusic("chant.first."+String(id),0.29) }
+                if play.handoff && play.gained >= 15 { reaction("runVoices") }
+                else { effect(play.caught && play.gained >= 15 ? "field.passTalk":"field.firstTalk",0.16) }
+            } else if down == 4 {
+                if stopped {
+                    if !extra(play.caught ? "fourthPassStop":"fourthRunStop",rank:3) { call("fourthShort",rank:3) }
+                } else { call("turnover",rank:3) }
+                effect("field.stopTalk",0.17)
+            } else if stopped {
+                stop(play,match:m,remaining:net)
+                if play.impact != nil && side != home { reaction("fansHit") }
+                else { effect(play.impact != nil ? "field.hitTalk":"field.tackleTalk",0.14) }
+            } else if play.handoff && play.outOfBounds && Self.late(m) && (4...7).contains(play.gained)
+                        && (1...8).contains(m.score[1-side]-m.score[side]) { extra("lateOut",rank:2) }
+            if (converted || down < 4) && (stopped || play.outOfBounds) {
+                breakdown(play,match:m,converted:converted)
             }
-            else if play.gained == 0 { call("noGain") }
-            else if play.caught && (6...10).contains(play.gained) { call("mediumGain") }
-            else if (1...5).contains(play.gained) { call("shortGain") }
-            else { call("tackle") }
-            effect(play.impact != nil ? "field.hitTalk":"field.tackleTalk",0.14)
         }
         if !m.tryPlay && (play.outOfBounds || stopped) && m.downs != 4 {
             let yard = Int(mark.rounded())
@@ -573,14 +695,18 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
             if kick.punt { analyze("boothBlock") }
         } else if outcome == .touchdown {
             touchdown(ids[1-m.side])
+            analysis((kick.landing.x-300)/20 <= 50 ? "shortPuntScore":"puntScore")
         } else if !kick.punt {
-            let pat = m.stage == .conversion
-            let key = outcome == .good ? (pat ? "pat":"good") : (pat ? "patMiss":"noGood")
-            call(key,rank:3)
-            if outcome == .good { effect("ref.good",0.13) }
-        } else if outcome == .tackled { call("returnStop",rank:2) }
-        else if outcome == .touchback { call("puntBack",rank:2) }
-        else if outcome == .out { call("puntOut",rank:2) }
+            fieldGoal(outcome,match:m)
+        } else if outcome == .tackled {
+            if abs(kick.ball.x-kick.landing.x) < 10 { extra("puntZero",rank:2) }
+            else if !extra("puntStop",rank:2) { call("returnStop",rank:2) }
+        } else if outcome == .touchback { call("puntBack",rank:2) }
+        else if outcome == .out {
+            let spot = Int(((2300-kick.ball.x)/20).rounded())
+            if let key = Self.puntSpot(spot), extra(key,rank:2) { return }
+            call("puntOut",rank:2)
+        }
     }
 
     // The model commits points after the whistle and any replay. Never infer a
@@ -596,11 +722,10 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         return ["pa.winner."+String(teams[win]),"pa.wins."+String(score[win]),
                 "pa.loser."+String(teams[lose]),"pa.loses."+String(score[lose])]
     }
-    func resolved(_ old: Match,_ m: Match) {
-        guard live, teams.count == 2 else { return }
-        if old.side != m.side || old.stage == .receive || m.quarter != old.quarter && m.ot {
-            newDrive = true; lastMiss = false; red = false
-        }
+    func resolved(_ old: Match,_ m: Match,play: PassingDrill? = nil,kick: SpecialTeams? = nil) {
+        guard scene == .exhibition, teams.count == 2 else { return }
+        record(old,m,play:play,kick:kick)
+        guard live else { return }
         if old.score != m.score {
             longWinner = old.stage == .scrimmage && m.stage == .final && 117-old.ball >= 50
                 && old.score[old.side] <= old.score[1-old.side] && m.score[old.side] > m.score[1-old.side]
@@ -622,19 +747,498 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         let delta = match.score[0]-match.score[1]
         let win = delta > 0 ? 0:1
         let pair = "rival."+String(teams[win])+"."+String(teams[1-win])
-        if longWinner { call("longWinner",rank:3) }
+        if lastPlayTD && !match.ot { extra("winTD",rank:3) }
+        else if longWinner { call("longWinner",rank:3) }
+        else if match.ot { extra("winOT",rank:3) }
         else if closingMiss { call("closeMiss",rank:3) }
         else if !call(pair,rank:3) {
             if abs(delta) >= 28 { call("boothBlowout") }
             else if match.score[0]+match.score[1] <= 17 { call("boothLow") }
+            else if abs(delta) <= 7 { extra("winClose") }
+            else if (match.score.min() ?? 0) >= 35 { extra("loseHigh") }
+            else { extra("win") }
         }
         let parts = scoreParts(match.score)
         later(0.75) { a in a.announce(parts) }
     }
 }
 
+// MARK: - College Exhibition broadcast context
+
+private extension CollegeAudio {
+    enum Previous { case none, run, catchMade, sack, incomplete }
+    struct Drive {
+        var start: Double?
+        var plays = 0
+        var valid = true
+        var movedChains = false
+        mutating func count(_ before: Match) {
+            if plays == 0 { start = before.exactBall }
+            plays += 1
+        }
+        func summary(including m: Match) -> [String] {
+            guard valid else { return [] }
+            let count = plays+1, yards = Int((100-(start ?? m.exactBall)).rounded())
+            let both = "drive."+String(count)+"."+String(yards)
+            let byPlays = "plays."+String(min(18,count)), byYards = "yards."+String(yards)
+            if count <= 2 { return [count == 1 ? "quickTD":"twoTD",byPlays,byYards] }
+            return [both,byPlays,byYards]
+        }
+    }
+    struct SnapState {
+        var caughtX = 0.0, depth = 0.0
+        var escaped = false, cut = false, open = false
+        var marker = false, daylight = false, runDirection = false, rolled = false
+        var lastTruck = -100
+    }
+
+    // One record per resolved down. No counting on the play selection screen,
+    // repeated frames, audibles, instant replays, kickoffs or conversion tries.
+    func record(_ old: Match,_ m: Match,play p: PassingDrill?,kick: SpecialTeams?) {
+        let side = old.side
+        let change = m.side != side || m.stage == .receive || old.stage == .receive ||
+            (m.ot && (m.quarter != old.quarter || m.otHalf != old.otHalf))
+        if old.stage == .scrimmage {
+            let made = m.score[side]-old.score[side] == 6
+            let goal = old.quarter == 4 && m.clock == 0 || old.ot && old.otHalf == 1
+            let scorer = made ? side:1-side
+            lastPlayTD = (made || p?.pickSix == true || kick?.outcome == .touchdown) && goal &&
+                old.score[scorer] <= old.score[1-scorer] && m.score[scorer] > m.score[1-scorer]
+            var recap: String?
+            if let k = kick {
+                if k.punt && k.outcome != .blocked {
+                    recap = drive.valid && drive.plays == 3 && !drive.movedChains && old.downs == 4 ? "threeOut":"lastPunt"
+                } else if !k.punt { recap = k.outcome == .good ? "lastFG":"lastMiss" }
+            } else if let p {
+                drive.count(old)
+                if p.result == .pick { recap = p.pickSix ? "lastSix":"lastPick" }
+                else if p.result == .fumble { recap = "lastFumble" }
+                else if made { recap = "lastTD" }
+                else if old.downs == 4 && old.exactBall+p.exactGain < old.exactLine && old.exactBall+p.exactGain > 0 {
+                    recap = old.exactBall < 50 ? "lastOwn":"lastOpp"
+                }
+                if m.downs == 1 && !change { drive.movedChains = true }
+                if p.result == .sack { priorPlay = .sack }
+                else if p.result == .miss || p.result == .breakup || p.result == .out { priorPlay = .incomplete }
+                else if p.caught { priorPlay = .catchMade }
+                else if p.handoff || p.carrier == -1 { priorPlay = .run }
+                else { priorPlay = .none }
+            }
+            if let recap { previous[side] = recap }
+        }
+        if change || old.tryPlay || m.tryPlay {
+            drive = Drive(); priorPlay = .none
+            newDrive = true; lastMiss = false; red = false
+        }
+        if m.quarter != old.quarter && (m.quarter == 3 || m.ot) { previous = [nil,nil] }
+        if m.stage == .scrimmage && old.stage == .receive { drive = Drive() }
+    }
+    static func late(_ m: Match) -> Bool { m.quarter == 4 && m.clock <= 120 }
+    static func tryCall(_ m: Match) -> String {
+        let delta = m.score[m.side]-m.score[1-m.side]
+        if m.quarter == 6 && m.otHalf == 0 { return "otTwo" }
+        if m.quarter == 6 && m.otHalf == 1 && delta == 0 { return "tiedTwo" }
+        if m.quarter == 5 && m.otHalf == 1 && delta == -2 { return "forceOT" }
+        if m.quarter == 5 && m.otHalf == 1 && delta == -1 { return "trailTwo" }
+        return m.quarter <= 2 ? "earlyTwo":"two"
+    }
+    static func fourthCall(_ m: Match) -> String {
+        if m.exactBall <= 1 && m.quarter < 4 { return "ownOne" }
+        if m.exactBall < 20 { return "deepFourth" }
+        if (47...53).contains(m.ball) { return "midFourth" }
+        if m.exactBall < 47 { return "ownFourth" }
+        return m.distance >= 8 ? "longFourth":"goFourth"
+    }
+    static func followUp(_ m: Match,_ prior: Previous) -> String? {
+        let medium = (4...7).contains(m.distance)
+        switch (m.downs,prior) {
+        case (2,.sack): return "secondSack"
+        case (3,.sack): return "thirdSack"
+        case (3,.incomplete): return "thirdMiss"
+        case (2,.catchMade) where medium: return "secondPass"
+        case (2,.run) where medium: return "secondRun"
+        case (3,.run) where medium: return "thirdRun"
+        case (3,.run) where m.distance <= 3: return "thirdShortRun"
+        case (3,.catchMade) where m.distance <= 3: return "thirdShortPass"
+        default: return nil
+        }
+    }
+    static func formationCall(_ formation: Int) -> String? {
+        switch formation {
+        case 4,9: return "empty"
+        case 5: return "bunch"
+        case 3,8: return "pistol"
+        default: return nil
+        }
+    }
+
+    // All field coordinates are in the offense's frame, even after a flip.
+    static func passLane(_ y: Double) -> String { y > 296 ? "L":(y < 184 ? "R":"M") }
+    func releaseCall(_ p: PassingDrill,target: Point,depth: Double) -> String? {
+        let lane = Self.passLane(target.y)
+        if target.x >= PassingDrill.goal {
+            return depth <= 20 && p.releasedAt <= 90 ? "goalThrow":nil
+        }
+        if depth >= 25, let m = context, Self.late(m), m.score[m.side] < m.score[1-m.side] { return "lateDeep" }
+        if p.qb.velocity.length > 1.1 && abs(p.qb.pos.y-p.takeoff.y) > 35 { return "onMove" }
+        if depth >= 25 && p.mode == .bullet { return "bullet"+lane }
+        if depth >= 25 && p.mode == .lob { return "lob"+lane }
+        if p.intended == 2 && (12...25).contains(depth) { return "teTarget" }
+        if p.intended == 4 && (8...15).contains(depth) { return "rbTarget" }
+        if p.releasedAt <= 65 && (8...20).contains(depth) { return "quick" }
+        if (12...25).contains(depth) { return "mid"+lane }
+        return nil
+    }
+    func readRunner(_ p: PassingDrill) {
+        let spot = p.ballSpot, age = p.ticks-runStart
+        if p.interceptor != nil {
+            guard age >= 40, !p.pickTouchback else { return }
+            if !room { room = true; call("pickReturn") }
+            if !snapState.daylight && p.pickYards >= 20 && p.chaseMotion.count == 11 && p.wrap == nil &&
+                p.chaseMotion.indices.allSatisfy({ p.pursuer($0).pos.x > spot.x+25 }) {
+                snapState.daylight = true; extra("pickBreak",rank:2)
+            }
+            return
+        }
+        if p.handoff && !p.returning && !snapState.runDirection && spot.x >= p.scrimmage-15 {
+            snapState.runDirection = true
+            let lane = spot.y-p.takeoff.y
+            extra(abs(lane) <= 38 ? "inside":(lane > 0 ? "outsideL":"outsideR"))
+        }
+        if p.carrier == -1 && !p.returning && !room {
+            if spot.x >= p.scrimmage {
+                room = true; call("rushLine")
+            } else if !snapState.rolled && PassingDrill.goal-spot.x < 120 && p.scrimmage-spot.x < 30 {
+                snapState.rolled = true; extra("scrambleGoal")
+            }
+        }
+        if !snapState.marker && !p.returning && !p.caught, let m = context,
+           !m.tryPlay && m.exactLine < 100 && spot.x >= 300+m.exactLine*20 {
+            snapState.marker = true
+            if p.carrier == -1 { extra("qbMarker",rank:2) } else { call("first",rank:2) }
+        }
+        guard age >= 45, p.wrap == nil, !snapState.daylight else { return }
+        if spot.x > p.scrimmage+240 && !p.returning && p.coverage.allSatisfy({ $0.pos.x < spot.x-25 }) &&
+            p.front.allSatisfy({ $0.rusher.pos.x < spot.x }) {
+            snapState.daylight = true
+            extra("breakaway",rank:2)
+        } else if !room && p.coverage.allSatisfy({ ($0.pos-spot).length > 110 }) {
+            room = true; call("room")
+        }
+    }
+    func catchCall(_ p: PassingDrill,index: Int) -> String? {
+        let spot = p.ballSpot, length = (spot.x-p.scrimmage)/20
+        let route = p.routes.indices.contains(index) ? p.routes[index].name:""
+        let middle = Self.passLane(spot.y) == "M"
+        if let m = context, !m.tryPlay && m.downs == 4 && spot.x >= 300+20*m.exactLine {
+            return spot.x >= 500+20*m.exactLine ? "fourthBig":"fourthCatch"
+        }
+        if p.catchHigh { return length >= 30 ? "leapDeep":nil }
+        if PassingDrill.goal-spot.x <= 70 { return "nearGoal" }
+        if length >= 30 { return snapState.open ? "wideCatch":"deepCatch" }
+        if p.coverage.filter({ ($0.pos-spot).length <= 32 }).count >= 2 { return "traffic" }
+        if abs(spot.y-240) >= 153 { return "boundary" }
+        if priorPlay == .incomplete && Bool.random() { return "rebound" }
+        if !Bool.random() { return nil } // Retain player names and generic variations.
+        if index == 4 {
+            if length < 0 { return "checkdown" }
+            return middle && length <= 10 ? "backMiddle":"back"
+        }
+        if index == 2 {
+            if route == "corner" { return "corner" }
+            if (0...5).contains(length) && p.scrimmage < 1900 { return "tightShort" }
+            return "tight"
+        }
+        if route == "quick_slant" && length <= 12 { return "slant" }
+        if route == "out1" || route == "out2" { return "quickOut" }
+        if route == "dig1" && middle { return "quickIn" }
+        if route.contains("comeback") { return "comeback" }
+        if ["deep_over","drag","mesh_low","mesh_high"].contains(route) { return "cross" }
+        if (15...29).contains(length) { return "mediumCatch" }
+        if length <= 8 && p.releasedAt <= 90 { return "quickCatch" }
+        return nil
+    }
+    func missCall(_ p: PassingDrill,match m: Match) -> String? {
+        if p.defenseTip {
+            if snapState.depth+m.exactBall >= 100 { return "zoneSwat" }
+            if m.downs == 3 { return "thirdSwat" }
+            if m.downs == 1 { return "firstSwat" }
+            return nil
+        }
+        if p.missedPick { return "nearPick" }
+        if p.threwAway { return "discard" }
+        if p.crowdDrop { return "drop" }
+        if p.result == .out { return "outMiss" }
+        if pressured { return "hurryMiss" }
+        // Only a targeted throw without a tip has a reliable short/long miss.
+        if p.deflections.count == 0, let index = p.intended, p.receivers.indices.contains(index) {
+            let delta = p.landing-p.receivers[index].pos
+            if abs(delta.y) < 32 && abs(delta.x) > 30 { return delta.x > 0 ? "longMiss":"shortMiss" }
+        }
+        return snapState.depth >= 25 ? "deepMiss":nil
+    }
+    func pickCall(_ p: PassingDrill) -> String? {
+        if context?.ot == true { return "otPick" }
+        guard let point = p.interceptionSpot, p.deflections.count == 0 else { return nil }
+        if point.x >= PassingDrill.goal { return "zonePick" }
+        let nearby = p.coverage.filter { ($0.pos-point).length < 48 }.count
+        if nearby >= 3 { return "trafficPick" }
+        if nearby == 2 && p.receivers.contains(where:{ ($0.pos-point).length < 35 }) { return "pickDouble" }
+        return p.mode == .bullet ? "bulletPick":nil
+    }
+    func pickAnalysis(_ p: PassingDrill,match m: Match) -> String {
+        if m.ot { return "badOT" }
+        if contactAtRelease { return "badHit" }
+        if weather == 1 { return "badRain" }
+        if weather == 2 { return "badSnow" }
+        return p.mode == .lob && snapState.depth >= 15 ? "badLob":"badPass"
+    }
+    func fumbleAnalysis(_ p: PassingDrill) -> String? {
+        if weather == 1 { return "wetFumble" }
+        if weather == 2 { return "snowFumble" }
+        if p.result == .recovered { return "ownFumble" }
+        if p.returning { return "kickFumble" }
+        if p.carrier == 4 { return "rbFumble" }
+        return p.caught && p.carrier != 2 ? "wrFumble":nil
+    }
+}
+
+extension CollegeAudio {
+    // A CPU-only segment has no individual live play data. Do not carry a
+    // previous human possession or manufacture a recap across the gap.
+    func skippedSnap(_ old: Match,_ m: Match) {
+        guard scene == .exhibition else { return }
+        previous = [nil,nil]; drive = Drive()
+        drive.valid = old.side != m.side || m.stage == .receive || m.otHalf != old.otHalf
+        context = nil; priorPlay = .none; lastPlayTD = false
+        newDrive = true; red = false; lastMiss = false; closingMiss = false
+    }
+}
+
+private extension CollegeAudio {
+    func score(_ p: PassingDrill,match m: Match,team id: Int) {
+        let scorer = p.pickSix ? 1-m.side:m.side
+        let tied = m.score[scorer]+6 == m.score[1-scorer]
+        let directCatch = p.caught && snapState.caughtX >= PassingDrill.goal
+        var detail: String?
+        if p.pickSix { detail = Bool.random() ? "six":nil }
+        else if !p.returning {
+            if directCatch { detail = snapState.open ? "openScore":"endCatch" }
+            else if !p.caught && m.exactBall >= 95 { detail = "shortScore" }
+            else if snapState.daylight && !p.caught { detail = "breakScore" }
+        }
+        // Keep school-specific calls in rotation alongside descriptive ones.
+        let kind = p.pickSix ? "pickSix":(p.returning ? "score":(p.caught ? "passTD":"rushTD"))
+        if !p.pickSix && !p.returning && detail == nil && Int.random(in:0..<4) == 0 {
+            call(kind,rank:4)
+            stadiumScore(id)
+        } else {
+            touchdown(id,kind:kind,detail:detail)
+        }
+        if p.pickSix { analysis("pickScore"); return }
+        if p.returning {
+            let yards = "kickYards."+String(min(100,p.returnYards))
+            if m.quarter == 1 && m.clock == m.duration && m.score == [0,0] && m.side == home {
+                analysis("openKickScore")
+            } else { analysis(available("extra."+yards) ? yards:"kickScore") }
+            return
+        }
+        let recaps = drive.summary(including:m).filter { available("extra."+$0) }
+        let route = routeName(p)
+        if tied { analysis("tieScore") }
+        else if p.caught && p.carrier == 4 && route == "wheel" { analysis("wheelScore") }
+        else if !recaps.isEmpty && (drive.plays < 2 || drive.plays >= 9 || Bool.random()) {
+            let key = recaps.count > 1 && Int.random(in:0..<3) == 0 ? recaps[1]:recaps[0]
+            analysis(key)
+        } else if p.caught {
+            if p.carrier == 2 { analysis("teScore") }
+            else if p.carrier == 4 { analysis("rbScore") }
+            else { analysis(yardsAfterCatch(p) >= 20 ? "yacScore":"wrScore") }
+        } else if p.handoff {
+            if p.gained >= 70 { analysis("rush70") }
+            else if p.gained >= 40 { analysis("rush40") }
+            else if p.gained >= 20 { analysis("rush20") }
+            else { analysis("runScore") }
+        } else if let key = recaps.first { analysis(key) }
+    }
+    func routeName(_ p: PassingDrill) -> String {
+        guard let index = p.carrier, p.routes.indices.contains(index) else { return "" }
+        return p.routes[index].name
+    }
+    func yardsAfterCatch(_ p: PassingDrill) -> Double {
+        guard p.caught, snapState.caughtX > 0 else { return 0 }
+        return (min(PassingDrill.goal,p.ballSpot.x)-snapState.caughtX)/20
+    }
+    func sack(_ p: PassingDrill,match m: Match) {
+        let quick = p.ticks <= 120
+        if !m.tryPlay && Self.late(m) && abs(m.score[0]-m.score[1]) <= 8 { extra("lateSacked",rank:3) }
+        else if p.scheme == 0 && quick { extra("blitzStop",rank:3) }
+        else if p.ticks >= 360 && abs(p.qb.pos.y-p.takeoff.y) < 50 { extra("longPressure",rank:3) }
+        else if pressured && Bool.random() { extra("pressureSack",rank:3) }
+        else { call(p.carrier == -1 ? "sackRun":"sack",rank:3) }
+        if offense != home && Bool.random() { reaction("fansSack") }
+        else { effect("field.sackTalk",0.16) }
+        guard !m.tryPlay, m.downs < 4 else { return }
+        if m.downs == 3 && m.distance >= 13 { analysis(p.scheme == 0 ? "blitzSack":"longSack") }
+        else if m.exactBall+p.exactGain <= 1.5 { analysis("sackOne") }
+        else if m.downs <= 2 && Double(m.distance)-p.exactGain >= 15 { analysis("bigSack") }
+        else if p.ticks >= 360 { analysis("lateSack") }
+        else if p.ticks <= 180 && (p.tackler == 7 || p.tackler == 10) { analysis("earlySack") }
+        else if (180...300).contains(p.ticks) { analysis("sackTwo") }
+        else if !pressured && p.ticks > 165 { analyze("boothSack") }
+    }
+    static func firstCall(yards: Int,down: Int,beyond: Double,stopped: Bool) -> String? {
+        guard stopped else { return nil }
+        if (20...39).contains(yards) { return "bigFirst" }
+        if down == 3 && beyond >= 4 { return "bigThird" }
+        return nil
+    }
+    func firstDown(_ p: PassingDrill,match m: Match,stopped: Bool) {
+        let mark = m.exactBall+p.exactGain, yards = p.gained
+        // A short live catch call must not suppress a confirmed first down.
+        if let key = Self.firstCall(yards:yards,down:m.downs,beyond:mark-m.exactLine,stopped:stopped) {
+            if !call(key,rank:3) { call("first",rank:3) }
+        } else if stopped && m.downs == 4 { extra("fourthMade",rank:3) }
+        else if stopped && yards >= 40 { extra(p.caught ? "hugePass":"hugeRun",rank:3) }
+        else if stopped && mark >= 98.5 { extra("firstGoal",rank:3) }
+        else if stopped && snapState.cut { extra("jukeFirst",rank:3) }
+        else if stopped && p.carrier == -1 && yards >= 6 { extra(yards >= 16 ? "longQB":"firstQB",rank:3) }
+        else if stopped && !p.caught && (10...19).contains(yards) { call("firstRush",rank:3) }
+        else if !stopped || !call("firstTackle",team:team,rank:3) { call("first",rank:3) }
+    }
+    func stop(_ p: PassingDrill,match m: Match,remaining: Double) {
+        let y = p.gained, stats = m.stats[m.side]
+        let rb = stats.rush-stats.qbRush-(stats.sackYards ?? 0)
+        if p.handoff && (-6 ... -1).contains(y) && rb >= 100 && rb+y < 100 { extra("rbUnder",rank:3) }
+        else if p.handoff && (-5 ... -1).contains(y) && rb+y > 100 && m.downs <= 2 { extra("rb100",rank:3) }
+        else if p.handoff && y == 0 && m.exactLine == 100 && (1...3).contains(down) {
+            extra(down == 3 ? "goalStop":"goalStop"+String(down),rank:3)
+        } else if down == 3 && y == 0 { extra("thirdStop",rank:3) }
+        else if remaining > 0 && remaining < 0.6 { extra("inches",rank:3) }
+        else if down == 3 && remaining <= 2 { call("thirdShort",rank:3) }
+        else if down == 3 && y >= 0 { extra("thirdFail",rank:3) }
+        else if y < 0 { if p.caught { extra("lossCatch",rank:3) } else { call("loss",rank:3) } }
+        else if y == 0 { call("noGain",rank:3) }
+        else if p.carrier == -1 && y <= 10 { extra(y <= 4 ? "shortQB":"medQB",rank:3) }
+        else if p.caught && y <= 6 { extra(y <= 3 ? "catchSmall":"catchMed",rank:3) }
+        else if p.handoff && (1...9).contains(y) && Bool.random() {
+            extra(y <= 3 ? "rushSmall":(y <= 6 ? "rushMed":"rushGood"),rank:3)
+        } else if p.caught && (6...10).contains(y) { call("mediumGain",rank:3) }
+        else if (1...5).contains(y) { call("shortGain",rank:3) }
+        else { call("tackle",rank:3) }
+    }
+    func breakdown(_ p: PassingDrill,match m: Match,converted: Bool) {
+        let y = p.gained, stats = m.stats[m.side]
+        let rb = stats.rush-stats.qbRush-(stats.sackYards ?? 0)
+        if p.carrier == -1 {
+            if converted && stats.qbRush < 100 && stats.qbRush+y >= 100 { analysis("qb100") }
+            return
+        }
+        if p.handoff {
+            let lead = m.score[m.side]-m.score[1-m.side]
+            if (5...25).contains(y) && rb < 100 && rb+y >= 100 && (1...24).contains(lead) { analysis("rbMark") }
+            else if snapState.escaped && y >= 5 { analysis("broken") }
+            else if y >= 41 { analysis("longRun") }
+            else if y < 0 {
+                if let i = p.tackler, p.pickup.indices.contains(i), p.pickup[i] == -1 && !p.blocked(i) {
+                    analyze("boothLoss")
+                } else { analysis("loss") }
+            } else if y == 0 { analysis("stuff") }
+            else if converted && Bool.random() { analysis("moved") }
+            return
+        }
+        guard p.caught, let slot = p.carrier, stats.receiving.indices.contains(slot) else { return }
+        let total = stats.receiving[slot], route = routeName(p), yac = yardsAfterCatch(p)
+        let isWide = slot != 2 && slot != 4
+        let left = m.exactLine-m.exactBall-p.exactGain
+        if (30...50).contains(y) && total < 200 && total+y >= 200 { analysis("rec200") }
+        else if m.quarter == 1 && !night && (10...30).contains(y) && total < 100 && total+y > 100 { analysis("rec100") }
+        else if (1...40).contains(y) && !m.ot && m.clock-p.clockSeconds > 60 &&
+            stats.yards < 300 && stats.yards+y >= 300 { analysis(night ? "qb300Night":"qb300Day") }
+        else if y >= 10 && m.quarter <= 2 && stats.yards < 200 && stats.yards+y > 200 { analysis("qb200") }
+        else if y >= 30 && yac >= 20 && isWide && route == "drag" { analysis("dragYac") }
+        else if y >= 30 && yac >= 20 && isWide && ["mesh_low","mesh_high","deep_over"].contains(route) { analysis("crossYac") }
+        else if y >= 30 && yac >= 20 && m.quarter <= 2 { analysis("bigYac") }
+        else if m.downs == 3 && m.distance >= 5 && !converted && left <= 2 && yac <= 2 { analysis("shortYac") }
+        else if p.scheme == 0 && slot == 4 && snapState.caughtX-p.scrimmage <= 140 { analysis("hotBack") }
+        else if p.scheme == 0 && !contactAtRelease && Bool.random() { analysis("beatBlitz") }
+        else if (-6 ... -1).contains(y) { analysis("passLoss") }
+        else if y == 0 { analysis("passZero") }
+        else if slot == 2 && !converted && y <= 5 && yac <= 1 { analysis("tightStop") }
+        else if route == "hitch" && isWide && yac >= 5 && converted { analysis("hitchYAC") }
+        else if y > 0 && Int.random(in:0..<3) == 0 {
+            if slot == 4 { analysis("rbCatch") }
+            else if slot == 2 { analysis("teCatch") }
+            else if route == "hitch" { analysis("hitch") }
+            else if route.contains("slant") { analysis("shortSlant") }
+            else if slot == 1 && [0,2,3,4,6,8].contains(p.formation) { analysis("slotCatch") }
+            else { analysis("wrCatch") }
+        }
+    }
+    static func puntSpot(_ spot: Int) -> String? {
+        let yard = min(spot,100-spot)
+        let near = yard <= 3 ? 2:Int((Double(yard)/5).rounded())*5
+        guard (1...99).contains(spot), abs(near-yard) <= 1, near < 50 else { return nil }
+        return (spot < 50 ? "puntOpp.":"puntOwn.")+String(near)
+    }
+    func fieldGoal(_ outcome: SpecialTeams.Outcome,match m: Match) {
+        let pat = m.stage == .conversion, made = outcome == .good
+        let distance = 117-m.ball, tied = m.score[0] == m.score[1]
+        if !made && !pat && m.ot && tied && m.quarter <= 6 {
+            extra(m.otHalf == 0 ? "otMissFirst":"otMissSecond",rank:3)
+        } else {
+            call(made ? (pat ? "pat":"good"):(pat ? "patMiss":"noGood"),rank:3)
+        }
+        if made { effect("ref.good",0.13) }
+        guard !pat else { return }
+        if made {
+            if m.side == home { reaction("kickFans") }
+            if m.ot && m.otHalf == 0 && tied { analysis("otFG") }
+            else if distance >= 50 { analysis("longFG") }
+            else if drive.valid && drive.plays == 1 { analysis("quickFG") }
+            else if m.downs == 4 && m.distance == 1 { analysis("fourthOne") }
+        } else if outcome == .post { analysis("missPost") }
+        else if distance >= 58 && outcome == .short { analysis("missShort") }
+        else if distance <= 29 { analysis("missChip") }
+    }
+}
+
 #if DEBUG && targetEnvironment(simulator)
 extension CollegeAudio {
+    private func checkSituations() {
+        var m = Match(minutes:3,receive:0)
+        m.stage = .scrimmage; m.side = 0; m.ball = 25; m.line = 35
+        precondition(Self.passLane(350) == "L" && Self.passLane(125) == "R" && Self.passLane(240) == "M")
+        precondition(Self.puntSpot(6) == "puntOpp.5" && Self.puntSpot(65) == "puntOwn.35")
+        precondition(Self.puntSpot(0) == nil && Self.puntSpot(50) == nil)
+        precondition(Self.formationCall(3) == "pistol" && Self.formationCall(5) == "bunch")
+        precondition(available("extra.rival.35.141") && available("extra.rainIntro"))
+        precondition(call("bigFirst",rank:3))
+        clearSpeech()
+        var series = Drive()
+        for _ in 0..<4 { series.count(m) }
+        m.ball = 86; m.line = 96
+        let recap = series.summary(including:m)
+        precondition(recap.first == "drive.5.75" && available("extra.drive.5.75"))
+        series.valid = false
+        precondition(series.summary(including:m).isEmpty)
+        m.downs = 2; m.ball = 90
+        precondition(Self.followUp(m,.catchMade) == "secondPass")
+        precondition(Self.followUp(m,.sack) == "secondSack")
+        m.downs = 3
+        precondition(Self.followUp(m,.incomplete) == "thirdMiss")
+        m.downs = 4; m.ball = 1
+        precondition(Self.fourthCall(m) == "ownOne")
+        m.stage = .two; m.quarter = 5; m.otHalf = 1; m.score = [20,22]
+        precondition(Self.tryCall(m) == "forceOT")
+        m.score = [21,22]
+        precondition(Self.tryCall(m) == "trailTwo")
+        m.quarter = 6; m.otHalf = 0
+        precondition(Self.tryCall(m) == "otTwo")
+        m.otHalf = 1; m.score = [28,28]
+        precondition(Self.tryCall(m) == "tiedTwo")
+        GameDiagnostics.shared.event("AUDIO","verified bigFirst, drives, formations, pass lanes, punt spots and overtime")
+    }
     func checkBundle() {
         precondition(Bundle.main.bundleIdentifier == "com.openbowl.heisman27")
         precondition(AVAudioSession.sharedInstance().category == .playback)
@@ -643,7 +1247,16 @@ extension CollegeAudio {
         let teams = groups.keys.filter { $0.hasPrefix("band.") }
         precondition(teams.count == 138 && teams.allSatisfy { groups["call.score." + String($0.dropFirst(5))] != nil })
         let ids = Set(groups.values.flatMap { $0 })
-        precondition(ids.count == 5322 && catalog.samples.count == 5264)
+        precondition(ids.count == 6936 && catalog.samples.count == 6878)
+        precondition(groups["call.bigFirst"] == ["CFB076285","CFB076286","CFB076287"])
+        precondition(groups["call.first"]?.isEmpty == false)
+        for yards in [20,27,39] {
+            precondition(Self.firstCall(yards:yards,down:1,beyond:10,stopped:true) == "bigFirst")
+        }
+        precondition(Self.firstCall(yards:19,down:1,beyond:9,stopped:true) == nil)
+        precondition(Self.firstCall(yards:40,down:1,beyond:30,stopped:true) == nil)
+        precondition(Self.firstCall(yards:30,down:2,beyond:20,stopped:false) == nil)
+        precondition(Self.firstCall(yards:14,down:3,beyond:4,stopped:true) == "bigThird")
         precondition(Self.newLeader([14,18],[20,18]) == 0)
         precondition(Self.newLeader([14,18],[14,21]) == nil)
         precondition(Self.newLeader([14,18],[18,18]) == nil)
@@ -661,6 +1274,8 @@ extension CollegeAudio {
         test.configure([141,35],home:1,venue:35,weather:1,light:1,wind:0)
         test.setField(true)
         precondition(test.climate != nil)
+        test.checkSituations()
+        test.clearSpeech()
         let phrase = test.scoreParts([20,14])
         precondition(phrase == ["pa.winner.141","pa.wins.20","pa.loser.35","pa.loses.14"])
         precondition(phrase.allSatisfy(test.available))

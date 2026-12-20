@@ -76,7 +76,7 @@ In **Extras**, hold **Export Debug Log** for just over half a second, then choos
 
 Use the speaker button on Home, Play or Extras to mute or resume sound. Sound works in Silent Mode and follows the device media volume. The title has its own loop. The 57-track menu playlist keeps playing as you change tabs and select teams.
 
-Play a **College Exhibition** to hear matchup introductions, down and distance, live calls, field voices, school chants, crowd swells and stadium announcements. Quick snaps interrupt the previous call. Lead changes follow the confirmed score. School-specific calls and bands cover all 138 FBS teams. Other schools get general calls. Gameplay is silent in NFL, high school, Dynasty, Career, practice and full-game simulations.
+Play a **College Exhibition** to hear matchup introductions, down and distance, live calls, field voices, school chants, crowd swells and stadium announcements. Listen for rivalry and weather introductions, route-specific catches, drive recaps, individual milestones, fourth-down stops and overtime decisions. Quick snaps interrupt the previous call. Lead changes follow the confirmed score. School-specific calls and bands cover all 138 FBS teams. Other schools get general calls. Gameplay is silent in NFL, high school, Dynasty, Career, practice and full-game simulations.
 
 See the [audio guide](AudioArchive) to search the full recording index or rebuild the offline selection.
 
