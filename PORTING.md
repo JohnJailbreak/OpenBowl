@@ -1,6 +1,6 @@
 # Heisman 27 porting notes
 
-**Current release** — [Heisman 27 0.20.0, build 80.1](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-80.1) (bundle 22). The GitHub repository is now OpenBowl. The app remains Heisman 27. Keep the NativePass scheme, executable, bundle identifier and storage keys for existing users. This native offline adaptation for landscape iOS 16+ is still in progress. The starting point was the 0.2 passing drill. The online head-to-head service is deliberately outside this port.
+**Current release** — [Heisman 27 0.21.0, build 82.1](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-82.1) (bundle 23). The GitHub repository is now OpenBowl. The app remains Heisman 27. Keep the NativePass scheme, executable, bundle identifier and storage keys for existing users. This native offline adaptation for landscape iOS 16+ is still in progress. The starting point was the 0.2 passing drill. The online head-to-head service is deliberately outside this port.
 
 Read this before starting a session. Update it at the end of every session, including sessions that leave a bug unresolved. See [AGENTS.md](AGENTS.md).
 
@@ -148,11 +148,14 @@ The gameplay checks also run scripted Texas–Florida State and Denver–Pittsbu
 
 ## Session log
 
-### December 20, 2026 · Heisman 27 0.21.0 · Menu music and College Exhibition
+### December 20, 2026 · Heisman 27 0.21.0 · Menu music and College Exhibition · build 82.1 · bundle 23
 
 - Added a title loop, shuffled menu music and a separate field mix for interactive College Exhibition. The existing sound preference applies to both. Field cues follow live transitions and stop on pause or exit. Replays do not dispatch a second set of calls.
 - Mapped touchdown calls and six-second band excerpts for all 138 FBS teams. The opening kick has 46 school matches. Unknown schools use general calls. The [audio guide](AudioArchive) explains the archive boundary and the build process.
-- Checked the 19 ZIPs, 106,967 indexed paths, and the decoded signal and bank offsets of all 748 selected recordings locally. Added simulator checks for AVFoundation decoding, the playlist, school coverage, scope, mute, pause and restart. The iOS build and simulator run are pending. Check timing, music level and crowd balance on a physical phone, especially on back-to-back plays.
+- Checked the 19 ZIPs, 106,967 indexed paths, and the decoded signal and bank offsets of all 748 selected recordings locally. A clean rebuild from the original ZIPs reproduced all 62 resource files byte for byte.
+- [Branch 81.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/50612220755) passed the Swift gameplay checks, full-season simulations, iOS build and iPhone simulator checks. AVFoundation opened all 748 clips. Simulator assertions covered playlist changes, team fallback, the match eligibility rules, muting and pausing.
+- [PR 22](https://github.com/JohnJailbreak/OpenBowl/pull/22) merged as ffb887a with the tested tree. [Main 82.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/50613824516) passed and published the [unsigned IPA](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-82.1). All 236 files inside the two packages matched. The release IPA is 109,779,432 bytes with SHA-256 `bfbf09a51b8f0dd19118aa1c71cca500e569c1247eca07ffe74d24fe90279359`.
+- No physical iPhone listening test yet. Check commentary timing, sound levels and interruptions on a phone. Try quick snaps after a touchdown and switch from College to NFL Exhibition to confirm the field audio changes.
 
 ### December 19, 2026 · Heisman 27 0.20.0 · Credits, NFL selection and practice builds · build 80.1 · bundle 22
 
