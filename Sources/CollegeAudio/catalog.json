@@ -1,0 +1,4930 @@
+{
+  "groups": {
+    "band.100": [
+      "CFB017831"
+    ],
+    "band.101": [
+      "CFB017837"
+    ],
+    "band.102": [
+      "CFB017802"
+    ],
+    "band.103": [
+      "CFB017779"
+    ],
+    "band.104": [
+      "CFB017807"
+    ],
+    "band.105": [
+      "CFB017808"
+    ],
+    "band.106": [
+      "CFB017809"
+    ],
+    "band.107": [
+      "CFB017810"
+    ],
+    "band.108": [
+      "CFB017833"
+    ],
+    "band.109": [
+      "CFB017814"
+    ],
+    "band.110": [
+      "CFB017816"
+    ],
+    "band.111": [
+      "CFB017817"
+    ],
+    "band.112": [
+      "CFB017820"
+    ],
+    "band.113": [
+      "CFB017823"
+    ],
+    "band.114": [
+      "CFB017995"
+    ],
+    "band.115": [
+      "CFB017730"
+    ],
+    "band.116": [
+      "CFB017812"
+    ],
+    "band.117": [
+      "CFB017783"
+    ],
+    "band.118": [
+      "CFB017813"
+    ],
+    "band.119": [
+      "CFB017815"
+    ],
+    "band.120": [
+      "CFB017834"
+    ],
+    "band.121": [
+      "CFB017818"
+    ],
+    "band.122": [
+      "CFB017819"
+    ],
+    "band.123": [
+      "CFB017821"
+    ],
+    "band.124": [
+      "CFB017822"
+    ],
+    "band.125": [
+      "CFB017777"
+    ],
+    "band.126": [
+      "CFB018055"
+    ],
+    "band.127": [
+      "CFB017728"
+    ],
+    "band.128": [
+      "CFB017761"
+    ],
+    "band.129": [
+      "CFB018066"
+    ],
+    "band.130": [
+      "CFB017708"
+    ],
+    "band.131": [
+      "CFB017790"
+    ],
+    "band.132": [
+      "CFB017750"
+    ],
+    "band.133": [
+      "CFB017724"
+    ],
+    "band.134": [
+      "CFB017718"
+    ],
+    "band.135": [
+      "CFB017754"
+    ],
+    "band.136": [
+      "CFB017860"
+    ],
+    "band.137": [
+      "CFB017861"
+    ],
+    "band.138": [
+      "CFB017883"
+    ],
+    "band.139": [
+      "CFB017722"
+    ],
+    "band.140": [
+      "CFB017711"
+    ],
+    "band.141": [
+      "CFB017699"
+    ],
+    "band.142": [
+      "CFB017713"
+    ],
+    "band.143": [
+      "CFB017738"
+    ],
+    "band.144": [
+      "CFB017702"
+    ],
+    "band.145": [
+      "CFB017741"
+    ],
+    "band.146": [
+      "CFB017770"
+    ],
+    "band.147": [
+      "CFB017747"
+    ],
+    "band.148": [
+      "CFB017749"
+    ],
+    "band.149": [
+      "CFB018047"
+    ],
+    "band.150": [
+      "CFB018050"
+    ],
+    "band.151": [
+      "CFB017774"
+    ],
+    "band.152": [
+      "CFB017757"
+    ],
+    "band.153": [
+      "CFB017937"
+    ],
+    "band.154": [
+      "CFB017762"
+    ],
+    "band.155": [
+      "CFB017784"
+    ],
+    "band.156": [
+      "CFB017824"
+    ],
+    "band.157": [
+      "CFB017806"
+    ],
+    "band.158": [
+      "CFB017836"
+    ],
+    "band.159": [
+      "CFB017827"
+    ],
+    "band.160": [
+      "CFB017828"
+    ],
+    "band.161": [
+      "CFB017829"
+    ],
+    "band.162": [
+      "CFB017700"
+    ],
+    "band.166": [
+      "CFB017832"
+    ],
+    "band.167": [
+      "CFB017838"
+    ],
+    "band.178": [
+      "CFB018094"
+    ],
+    "band.188": [
+      "CFB018074"
+    ],
+    "band.215": [
+      "CFB018061"
+    ],
+    "band.217": [
+      "CFB018093"
+    ],
+    "band.287": [
+      "CFB017835"
+    ],
+    "band.32": [
+      "CFB017760"
+    ],
+    "band.33": [
+      "CFB017698"
+    ],
+    "band.34": [
+      "CFB017763"
+    ],
+    "band.35": [
+      "CFB018025"
+    ],
+    "band.36": [
+      "CFB018031"
+    ],
+    "band.37": [
+      "CFB017739"
+    ],
+    "band.38": [
+      "CFB017727"
+    ],
+    "band.39": [
+      "CFB017874"
+    ],
+    "band.40": [
+      "CFB017920"
+    ],
+    "band.41": [
+      "CFB017748"
+    ],
+    "band.42": [
+      "CFB017773"
+    ],
+    "band.43": [
+      "CFB017755"
+    ],
+    "band.44": [
+      "CFB017725"
+    ],
+    "band.45": [
+      "CFB017775"
+    ],
+    "band.46": [
+      "CFB017732"
+    ],
+    "band.47": [
+      "CFB017764"
+    ],
+    "band.48": [
+      "CFB017785"
+    ],
+    "band.49": [
+      "CFB017787"
+    ],
+    "band.50": [
+      "CFB017742"
+    ],
+    "band.51": [
+      "CFB018046"
+    ],
+    "band.52": [
+      "CFB017798"
+    ],
+    "band.53": [
+      "CFB017795"
+    ],
+    "band.54": [
+      "CFB017796"
+    ],
+    "band.55": [
+      "CFB017830"
+    ],
+    "band.56": [
+      "CFB017753"
+    ],
+    "band.57": [
+      "CFB017759"
+    ],
+    "band.58": [
+      "CFB017767"
+    ],
+    "band.59": [
+      "CFB018033"
+    ],
+    "band.60": [
+      "CFB017737"
+    ],
+    "band.61": [
+      "CFB017707"
+    ],
+    "band.62": [
+      "CFB017746"
+    ],
+    "band.63": [
+      "CFB017751"
+    ],
+    "band.64": [
+      "CFB017710"
+    ],
+    "band.65": [
+      "CFB017752"
+    ],
+    "band.66": [
+      "CFB018059"
+    ],
+    "band.67": [
+      "CFB018089"
+    ],
+    "band.68": [
+      "CFB017735"
+    ],
+    "band.69": [
+      "CFB017736"
+    ],
+    "band.70": [
+      "CFB017769"
+    ],
+    "band.71": [
+      "CFB017703"
+    ],
+    "band.72": [
+      "CFB017723"
+    ],
+    "band.73": [
+      "CFB017740"
+    ],
+    "band.74": [
+      "CFB017714"
+    ],
+    "band.75": [
+      "CFB017771"
+    ],
+    "band.76": [
+      "CFB017706"
+    ],
+    "band.77": [
+      "CFB017720"
+    ],
+    "band.78": [
+      "CFB017772"
+    ],
+    "band.79": [
+      "CFB017792"
+    ],
+    "band.80": [
+      "CFB018050"
+    ],
+    "band.81": [
+      "CFB017780"
+    ],
+    "band.82": [
+      "CFB017803"
+    ],
+    "band.83": [
+      "CFB017782"
+    ],
+    "band.84": [
+      "CFB017786"
+    ],
+    "band.85": [
+      "CFB017768"
+    ],
+    "band.86": [
+      "CFB017825"
+    ],
+    "band.87": [
+      "CFB017788"
+    ],
+    "band.88": [
+      "CFB017789"
+    ],
+    "band.89": [
+      "CFB017791"
+    ],
+    "band.90": [
+      "CFB017794"
+    ],
+    "band.91": [
+      "CFB017797"
+    ],
+    "band.92": [
+      "CFB017799"
+    ],
+    "band.93": [
+      "CFB017800"
+    ],
+    "band.94": [
+      "CFB017801"
+    ],
+    "band.95": [
+      "CFB017805"
+    ],
+    "band.96": [
+      "CFB017729"
+    ],
+    "band.97": [
+      "CFB017731"
+    ],
+    "band.98": [
+      "CFB017826"
+    ],
+    "band.99": [
+      "CFB017845"
+    ],
+    "bed": [
+      "CFB004079",
+      "CFB009370",
+      "CFB010536"
+    ],
+    "bigHit": [
+      "CFB000197",
+      "CFB000471",
+      "CFB000714",
+      "CFB001283",
+      "CFB001344",
+      "CFB001588",
+      "CFB001704",
+      "CFB002061"
+    ],
+    "bounce": [
+      "CFB000453",
+      "CFB000508",
+      "CFB000520",
+      "CFB000698",
+      "CFB001128"
+    ],
+    "call.blocked": [
+      "CFB074218",
+      "CFB074221",
+      "CFB094084",
+      "CFB074222",
+      "CFB077391",
+      "CFB074217"
+    ],
+    "call.cadence": [
+      "CFB089624",
+      "CFB089625",
+      "CFB089629",
+      "CFB089628"
+    ],
+    "call.catch": [
+      "CFB079673",
+      "CFB034540",
+      "CFB098572",
+      "CFB058121",
+      "CFB068808",
+      "CFB079663",
+      "CFB098559",
+      "CFB034545",
+      "CFB058128",
+      "CFB079655",
+      "CFB097040",
+      "CFB098575",
+      "CFB058124"
+    ],
+    "call.first": [
+      "CFB059703",
+      "CFB059704",
+      "CFB059705",
+      "CFB059706"
+    ],
+    "call.good": [
+      "CFB094667",
+      "CFB094675",
+      "CFB094671",
+      "CFB094676",
+      "CFB094678",
+      "CFB094679"
+    ],
+    "call.half": [
+      "CFB040038",
+      "CFB040039"
+    ],
+    "call.handoff": [
+      "CFB040032",
+      "CFB040033",
+      "CFB040035",
+      "CFB076756",
+      "CFB098886",
+      "CFB047045"
+    ],
+    "call.interception": [
+      "CFB034038",
+      "CFB034034",
+      "CFB034033",
+      "CFB034039",
+      "CFB038570",
+      "CFB029720",
+      "CFB029719",
+      "CFB034040",
+      "CFB038569"
+    ],
+    "call.loose": [
+      "CFB049888",
+      "CFB049893",
+      "CFB049876",
+      "CFB049884",
+      "CFB049878",
+      "CFB084475",
+      "CFB084476",
+      "CFB084479",
+      "CFB049897",
+      "CFB049904",
+      "CFB084478",
+      "CFB049892"
+    ],
+    "call.loss": [
+      "CFB097119",
+      "CFB097121"
+    ],
+    "call.miss": [
+      "CFB051783",
+      "CFB051784",
+      "CFB059061",
+      "CFB051782",
+      "CFB051785",
+      "CFB051787",
+      "CFB051778",
+      "CFB059067",
+      "CFB069666",
+      "CFB069661"
+    ],
+    "call.noGood": [
+      "CFB060758",
+      "CFB060768",
+      "CFB060761",
+      "CFB060757",
+      "CFB060753",
+      "CFB060754",
+      "CFB060756",
+      "CFB060755",
+      "CFB060769",
+      "CFB060772",
+      "CFB060766"
+    ],
+    "call.opening": [
+      "CFB060876",
+      "CFB049054",
+      "CFB049056",
+      "CFB049058",
+      "CFB049059",
+      "CFB049063"
+    ],
+    "call.opening.100": [
+      "CFB050943"
+    ],
+    "call.opening.101": [
+      "CFB050954",
+      "CFB050812"
+    ],
+    "call.opening.107": [
+      "CFB050947"
+    ],
+    "call.opening.110": [
+      "CFB050941"
+    ],
+    "call.opening.117": [
+      "CFB050937"
+    ],
+    "call.opening.119": [
+      "CFB050936"
+    ],
+    "call.opening.124": [
+      "CFB050939"
+    ],
+    "call.opening.126": [
+      "CFB050909",
+      "CFB050908"
+    ],
+    "call.opening.132": [
+      "CFB050806",
+      "CFB050907"
+    ],
+    "call.opening.136": [
+      "CFB050910",
+      "CFB050911"
+    ],
+    "call.opening.137": [
+      "CFB050925",
+      "CFB050924"
+    ],
+    "call.opening.138": [
+      "CFB050805",
+      "CFB050904"
+    ],
+    "call.opening.140": [
+      "CFB050892",
+      "CFB050893"
+    ],
+    "call.opening.142": [
+      "CFB050900",
+      "CFB050901"
+    ],
+    "call.opening.143": [
+      "CFB050914"
+    ],
+    "call.opening.144": [
+      "CFB050895",
+      "CFB050894"
+    ],
+    "call.opening.145": [
+      "CFB050916",
+      "CFB050917"
+    ],
+    "call.opening.146": [
+      "CFB050899",
+      "CFB050898"
+    ],
+    "call.opening.150": [
+      "CFB050912"
+    ],
+    "call.opening.155": [
+      "CFB050946"
+    ],
+    "call.opening.156": [
+      "CFB050945"
+    ],
+    "call.opening.167": [
+      "CFB050955"
+    ],
+    "call.opening.217": [
+      "CFB050959"
+    ],
+    "call.opening.32": [
+      "CFB050807",
+      "CFB050929"
+    ],
+    "call.opening.33": [
+      "CFB050890",
+      "CFB050891"
+    ],
+    "call.opening.39": [
+      "CFB050808",
+      "CFB050930"
+    ],
+    "call.opening.41": [
+      "CFB050934"
+    ],
+    "call.opening.42": [
+      "CFB050813",
+      "CFB050956"
+    ],
+    "call.opening.48": [
+      "CFB050926",
+      "CFB050927"
+    ],
+    "call.opening.49": [
+      "CFB050896",
+      "CFB050897"
+    ],
+    "call.opening.50": [
+      "CFB050942"
+    ],
+    "call.opening.53": [
+      "CFB050948"
+    ],
+    "call.opening.54": [
+      "CFB050951"
+    ],
+    "call.opening.55": [
+      "CFB050811",
+      "CFB050953"
+    ],
+    "call.opening.60": [
+      "CFB050919",
+      "CFB050918"
+    ],
+    "call.opening.67": [
+      "CFB050809",
+      "CFB050932"
+    ],
+    "call.opening.75": [
+      "CFB050921",
+      "CFB050920"
+    ],
+    "call.opening.82": [
+      "CFB050944"
+    ],
+    "call.opening.83": [
+      "CFB050957"
+    ],
+    "call.opening.84": [
+      "CFB050938"
+    ],
+    "call.opening.85": [
+      "CFB050810",
+      "CFB050950"
+    ],
+    "call.opening.87": [
+      "CFB050952"
+    ],
+    "call.opening.89": [
+      "CFB050949"
+    ],
+    "call.opening.97": [
+      "CFB050922",
+      "CFB050923"
+    ],
+    "call.opening.98": [
+      "CFB050940"
+    ],
+    "call.opening.99": [
+      "CFB050804",
+      "CFB050902"
+    ],
+    "call.pass": [
+      "CFB050311",
+      "CFB050316"
+    ],
+    "call.pat": [
+      "CFB040398",
+      "CFB046461",
+      "CFB046463",
+      "CFB046469"
+    ],
+    "call.patMiss": [
+      "CFB100906",
+      "CFB060757",
+      "CFB060753",
+      "CFB060754"
+    ],
+    "call.punt": [
+      "CFB030441",
+      "CFB030447"
+    ],
+    "call.puntFourth": [
+      "CFB030437",
+      "CFB030442",
+      "CFB030439"
+    ],
+    "call.return": [
+      "CFB059121",
+      "CFB059122",
+      "CFB059119",
+      "CFB059123",
+      "CFB059124"
+    ],
+    "call.returnStop": [
+      "CFB062655",
+      "CFB062643",
+      "CFB062647"
+    ],
+    "call.sack": [
+      "CFB044316",
+      "CFB044314",
+      "CFB044315",
+      "CFB091486",
+      "CFB030643",
+      "CFB091488",
+      "CFB087292"
+    ],
+    "call.safety": [
+      "CFB030310",
+      "CFB030316"
+    ],
+    "call.score": [
+      "CFB027835",
+      "CFB027842",
+      "CFB041095",
+      "CFB070499",
+      "CFB041105",
+      "CFB041106",
+      "CFB041098",
+      "CFB046856"
+    ],
+    "call.score.100": [
+      "CFB025120"
+    ],
+    "call.score.101": [
+      "CFB025124",
+      "CFB025125"
+    ],
+    "call.score.102": [
+      "CFB025083",
+      "CFB073362"
+    ],
+    "call.score.103": [
+      "CFB025084",
+      "CFB025131"
+    ],
+    "call.score.104": [
+      "CFB025085",
+      "CFB073390"
+    ],
+    "call.score.105": [
+      "CFB025087",
+      "CFB025088"
+    ],
+    "call.score.106": [
+      "CFB025090",
+      "CFB025186"
+    ],
+    "call.score.107": [
+      "CFB025091",
+      "CFB025133"
+    ],
+    "call.score.108": [
+      "CFB025121",
+      "CFB073472"
+    ],
+    "call.score.109": [
+      "CFB025092"
+    ],
+    "call.score.110": [
+      "CFB025093",
+      "CFB025094"
+    ],
+    "call.score.111": [
+      "CFB025095",
+      "CFB025096"
+    ],
+    "call.score.112": [
+      "CFB025097",
+      "CFB073600"
+    ],
+    "call.score.113": [
+      "CFB025098",
+      "CFB025099"
+    ],
+    "call.score.114": [
+      "CFB073361",
+      "CFB098224"
+    ],
+    "call.score.115": [
+      "CFB024979",
+      "CFB073386"
+    ],
+    "call.score.116": [
+      "CFB025100",
+      "CFB025101"
+    ],
+    "call.score.117": [
+      "CFB025046",
+      "CFB025155"
+    ],
+    "call.score.118": [
+      "CFB025103",
+      "CFB025104"
+    ],
+    "call.score.119": [
+      "CFB025105",
+      "CFB025106"
+    ],
+    "call.score.120": [
+      "CFB025122",
+      "CFB073528"
+    ],
+    "call.score.121": [
+      "CFB025107",
+      "CFB073570"
+    ],
+    "call.score.122": [
+      "CFB025108",
+      "CFB025163"
+    ],
+    "call.score.123": [
+      "CFB073618",
+      "CFB098302"
+    ],
+    "call.score.124": [
+      "CFB025146",
+      "CFB073625"
+    ],
+    "call.score.125": [
+      "CFB024967",
+      "CFB025166"
+    ],
+    "call.score.126": [
+      "CFB024996",
+      "CFB025149"
+    ],
+    "call.score.127": [
+      "CFB024997",
+      "CFB073370"
+    ],
+    "call.score.128": [
+      "CFB073398"
+    ],
+    "call.score.129": [
+      "CFB073414",
+      "CFB098239"
+    ],
+    "call.score.130": [
+      "CFB024944",
+      "CFB073555"
+    ],
+    "call.score.131": [
+      "CFB024945",
+      "CFB098220"
+    ],
+    "call.score.132": [
+      "CFB025008",
+      "CFB073583"
+    ],
+    "call.score.133": [
+      "CFB073610",
+      "CFB073611"
+    ],
+    "call.score.134": [
+      "CFB098165",
+      "CFB024947"
+    ],
+    "call.score.135": [
+      "CFB073624",
+      "CFB098305"
+    ],
+    "call.score.136": [
+      "CFB024961",
+      "CFB025165"
+    ],
+    "call.score.137": [
+      "CFB025025",
+      "CFB025027"
+    ],
+    "call.score.138": [
+      "CFB073364",
+      "CFB073366"
+    ],
+    "call.score.139": [
+      "CFB024965",
+      "CFB073374"
+    ],
+    "call.score.140": [
+      "CFB025151",
+      "CFB073382"
+    ],
+    "call.score.141": [
+      "CFB024943",
+      "CFB025187"
+    ],
+    "call.score.142": [
+      "CFB024949",
+      "CFB073438"
+    ],
+    "call.score.143": [
+      "CFB025157",
+      "CFB073473"
+    ],
+    "call.score.144": [
+      "CFB073487",
+      "CFB098157"
+    ],
+    "call.score.145": [
+      "CFB073512",
+      "CFB073513"
+    ],
+    "call.score.146": [
+      "CFB073515",
+      "CFB025002"
+    ],
+    "call.score.147": [
+      "CFB098187"
+    ],
+    "call.score.148": [
+      "CFB024969",
+      "CFB073579"
+    ],
+    "call.score.149": [
+      "CFB073592",
+      "CFB098176"
+    ],
+    "call.score.150": [
+      "CFB025164",
+      "CFB098169"
+    ],
+    "call.score.151": [
+      "CFB025029",
+      "CFB073632"
+    ],
+    "call.score.152": [
+      "CFB024933",
+      "CFB025129"
+    ],
+    "call.score.153": [
+      "CFB025110",
+      "CFB098228"
+    ],
+    "call.score.154": [
+      "CFB073409",
+      "CFB098237"
+    ],
+    "call.score.155": [
+      "CFB073442",
+      "CFB098249"
+    ],
+    "call.score.156": [
+      "CFB025111",
+      "CFB025134"
+    ],
+    "call.score.157": [
+      "CFB025050",
+      "CFB073478"
+    ],
+    "call.score.158": [
+      "CFB098300",
+      "CFB073613"
+    ],
+    "call.score.159": [
+      "CFB025112",
+      "CFB073577"
+    ],
+    "call.score.160": [
+      "CFB025113",
+      "CFB073597"
+    ],
+    "call.score.161": [
+      "CFB025114",
+      "CFB025145"
+    ],
+    "call.score.162": [
+      "CFB073463",
+      "CFB098255"
+    ],
+    "call.score.166": [
+      "CFB025126",
+      "CFB025137"
+    ],
+    "call.score.167": [
+      "CFB098317",
+      "CFB025169"
+    ],
+    "call.score.178": [
+      "CFB025203",
+      "CFB025204"
+    ],
+    "call.score.188": [
+      "CFB025173",
+      "CFB098318"
+    ],
+    "call.score.215": [
+      "CFB025177",
+      "CFB025178"
+    ],
+    "call.score.217": [
+      "CFB025201",
+      "CFB025202"
+    ],
+    "call.score.287": [
+      "CFB025128",
+      "CFB073569"
+    ],
+    "call.score.32": [
+      "CFB024980",
+      "CFB025152"
+    ],
+    "call.score.33": [
+      "CFB025153",
+      "CFB073406"
+    ],
+    "call.score.34": [
+      "CFB073422",
+      "CFB025014"
+    ],
+    "call.score.35": [
+      "CFB024952",
+      "CFB025188"
+    ],
+    "call.score.36": [
+      "CFB073445",
+      "CFB073450"
+    ],
+    "call.score.37": [
+      "CFB073483",
+      "CFB098196"
+    ],
+    "call.score.38": [
+      "CFB073496",
+      "CFB024956"
+    ],
+    "call.score.39": [
+      "CFB024988",
+      "CFB073521"
+    ],
+    "call.score.40": [
+      "CFB025004",
+      "CFB073531"
+    ],
+    "call.score.41": [
+      "CFB024972",
+      "CFB073561"
+    ],
+    "call.score.42": [
+      "CFB025015",
+      "CFB073585"
+    ],
+    "call.score.43": [
+      "CFB024999",
+      "CFB073637"
+    ],
+    "call.score.44": [
+      "CFB024964",
+      "CFB073639"
+    ],
+    "call.score.45": [
+      "CFB025018",
+      "CFB025021"
+    ],
+    "call.score.46": [
+      "CFB024985",
+      "CFB073404"
+    ],
+    "call.score.47": [
+      "CFB025032",
+      "CFB073425"
+    ],
+    "call.score.48": [
+      "CFB025034",
+      "CFB025135"
+    ],
+    "call.score.49": [
+      "CFB025036",
+      "CFB025037"
+    ],
+    "call.score.50": [
+      "CFB073518",
+      "CFB098266"
+    ],
+    "call.score.51": [
+      "CFB025038",
+      "CFB073574"
+    ],
+    "call.score.52": [
+      "CFB073623",
+      "CFB098304"
+    ],
+    "call.score.53": [
+      "CFB025058",
+      "CFB098292"
+    ],
+    "call.score.54": [
+      "CFB025039",
+      "CFB098296"
+    ],
+    "call.score.55": [
+      "CFB025115",
+      "CFB073605"
+    ],
+    "call.score.56": [
+      "CFB073608",
+      "CFB024984"
+    ],
+    "call.score.57": [
+      "CFB073384",
+      "CFB098212"
+    ],
+    "call.score.58": [
+      "CFB024976",
+      "CFB098202"
+    ],
+    "call.score.59": [
+      "CFB025051",
+      "CFB073467"
+    ],
+    "call.score.60": [
+      "CFB024990",
+      "CFB098257"
+    ],
+    "call.score.61": [
+      "CFB073543",
+      "CFB098159"
+    ],
+    "call.score.62": [
+      "CFB024974",
+      "CFB098191"
+    ],
+    "call.score.63": [
+      "CFB073588",
+      "CFB098290"
+    ],
+    "call.score.64": [
+      "CFB025198",
+      "CFB073596"
+    ],
+    "call.score.65": [
+      "CFB073598",
+      "CFB098200"
+    ],
+    "call.score.66": [
+      "CFB024977",
+      "CFB073648"
+    ],
+    "call.score.67": [
+      "CFB025024",
+      "CFB073453"
+    ],
+    "call.score.68": [
+      "CFB025013",
+      "CFB025189"
+    ],
+    "call.score.69": [
+      "CFB024975",
+      "CFB073457"
+    ],
+    "call.score.70": [
+      "CFB073493",
+      "CFB098213"
+    ],
+    "call.score.71": [
+      "CFB073499",
+      "CFB098160"
+    ],
+    "call.score.72": [
+      "CFB024963",
+      "CFB073503"
+    ],
+    "call.score.73": [
+      "CFB073507",
+      "CFB073510"
+    ],
+    "call.score.74": [
+      "CFB024960",
+      "CFB073524"
+    ],
+    "call.score.75": [
+      "CFB025006",
+      "CFB025161"
+    ],
+    "call.score.76": [
+      "CFB024929",
+      "CFB073662"
+    ],
+    "call.score.77": [
+      "CFB025197",
+      "CFB073559"
+    ],
+    "call.score.78": [
+      "CFB073563",
+      "CFB098214"
+    ],
+    "call.score.79": [
+      "CFB025143",
+      "CFB073565"
+    ],
+    "call.score.80": [
+      "CFB024966",
+      "CFB073654"
+    ],
+    "call.score.81": [
+      "CFB025060",
+      "CFB025061"
+    ],
+    "call.score.82": [
+      "CFB025062",
+      "CFB073427"
+    ],
+    "call.score.83": [
+      "CFB025063",
+      "CFB025064"
+    ],
+    "call.score.84": [
+      "CFB025040",
+      "CFB025041"
+    ],
+    "call.score.85": [
+      "CFB073491",
+      "CFB098216"
+    ],
+    "call.score.86": [
+      "CFB025116",
+      "CFB025117"
+    ],
+    "call.score.87": [
+      "CFB025066",
+      "CFB073534"
+    ],
+    "call.score.88": [
+      "CFB073550",
+      "CFB098276"
+    ],
+    "call.score.89": [
+      "CFB025070",
+      "CFB025071"
+    ],
+    "call.score.90": [
+      "CFB025073",
+      "CFB073581"
+    ],
+    "call.score.91": [
+      "CFB025074",
+      "CFB025075"
+    ],
+    "call.score.92": [
+      "CFB073626",
+      "CFB098307"
+    ],
+    "call.score.93": [
+      "CFB073628",
+      "CFB098308"
+    ],
+    "call.score.94": [
+      "CFB025044",
+      "CFB073651"
+    ],
+    "call.score.95": [
+      "CFB025082",
+      "CFB073475"
+    ],
+    "call.score.96": [
+      "CFB073379",
+      "CFB098229"
+    ],
+    "call.score.97": [
+      "CFB098206",
+      "CFB073395"
+    ],
+    "call.score.98": [
+      "CFB025119",
+      "CFB025140"
+    ],
+    "call.score.99": [
+      "CFB024935",
+      "CFB073538"
+    ],
+    "call.scramble": [
+      "CFB046730",
+      "CFB054138",
+      "CFB054139",
+      "CFB026166"
+    ],
+    "call.tackle": [
+      "CFB046243",
+      "CFB046227",
+      "CFB046234"
+    ],
+    "call.two": [
+      "CFB038417",
+      "CFB038418",
+      "CFB038406"
+    ],
+    "call.twoMiss": [
+      "CFB064444",
+      "CFB064442"
+    ],
+    "hands": [
+      "CFB000325",
+      "CFB000579",
+      "CFB000647",
+      "CFB000673",
+      "CFB001709",
+      "CFB001801",
+      "CFB002096",
+      "CFB002136",
+      "CFB002668"
+    ],
+    "hit": [
+      "CFB000135",
+      "CFB000138",
+      "CFB000142",
+      "CFB000144",
+      "CFB000171",
+      "CFB000172",
+      "CFB000174",
+      "CFB000178",
+      "CFB000180",
+      "CFB000183",
+      "CFB000195",
+      "CFB000200",
+      "CFB000201",
+      "CFB000206",
+      "CFB000209",
+      "CFB000225",
+      "CFB000242",
+      "CFB000252",
+      "CFB000258"
+    ],
+    "hut": [
+      "CFB005105",
+      "CFB005201",
+      "CFB005371",
+      "CFB005458"
+    ],
+    "kick": [
+      "CFB000312",
+      "CFB000553",
+      "CFB000569",
+      "CFB000794",
+      "CFB000928",
+      "CFB001028",
+      "CFB001839",
+      "CFB002176",
+      "CFB002242",
+      "CFB002535"
+    ],
+    "menu": [
+      "CFB014467",
+      "CFB014468",
+      "CFB014469",
+      "CFB014470",
+      "CFB014471",
+      "CFB014472",
+      "CFB014473",
+      "CFB014474",
+      "CFB014475",
+      "CFB014476",
+      "CFB014477",
+      "CFB014478",
+      "CFB014479",
+      "CFB014496",
+      "CFB014497",
+      "CFB014498",
+      "CFB014499",
+      "CFB014500",
+      "CFB014501",
+      "CFB014502",
+      "CFB014503",
+      "CFB014504",
+      "CFB014505",
+      "CFB014507",
+      "CFB014508",
+      "CFB014509",
+      "CFB014510",
+      "CFB014511",
+      "CFB014512",
+      "CFB014513",
+      "CFB014514",
+      "CFB014515",
+      "CFB014516",
+      "CFB014517",
+      "CFB014518",
+      "CFB014519",
+      "CFB014520",
+      "CFB014521",
+      "CFB014522",
+      "CFB014523",
+      "CFB014524",
+      "CFB014525",
+      "CFB014526",
+      "CFB014527",
+      "CFB014528",
+      "CFB014529",
+      "CFB014530",
+      "CFB014531",
+      "CFB014532",
+      "CFB014533",
+      "CFB014534",
+      "CFB014535",
+      "CFB014536",
+      "CFB014537",
+      "CFB014538",
+      "CFB014539",
+      "CFB014554"
+    ],
+    "swell": [
+      "CFB016140",
+      "CFB016160",
+      "CFB016210"
+    ],
+    "throw": [
+      "CFB001916",
+      "CFB002411",
+      "CFB002846"
+    ],
+    "title": [
+      "CFB003765"
+    ],
+    "whistle": [
+      "CFB002914",
+      "CFB003393",
+      "CFB008390",
+      "CFB009152",
+      "CFB009193",
+      "CFB014687",
+      "CFB015210"
+    ]
+  },
+  "samples": {
+    "CFB000135": {
+      "bank": "fx",
+      "length": 4760,
+      "offset": 0
+    },
+    "CFB000138": {
+      "bank": "fx",
+      "length": 6144,
+      "offset": 4760
+    },
+    "CFB000142": {
+      "bank": "fx",
+      "length": 5813,
+      "offset": 10904
+    },
+    "CFB000144": {
+      "bank": "fx",
+      "length": 7103,
+      "offset": 16717
+    },
+    "CFB000171": {
+      "bank": "fx",
+      "length": 4992,
+      "offset": 23820
+    },
+    "CFB000172": {
+      "bank": "fx",
+      "length": 4049,
+      "offset": 28812
+    },
+    "CFB000174": {
+      "bank": "fx",
+      "length": 6515,
+      "offset": 32861
+    },
+    "CFB000178": {
+      "bank": "fx",
+      "length": 2254,
+      "offset": 39376
+    },
+    "CFB000180": {
+      "bank": "fx",
+      "length": 6434,
+      "offset": 41630
+    },
+    "CFB000183": {
+      "bank": "fx",
+      "length": 3378,
+      "offset": 48064
+    },
+    "CFB000195": {
+      "bank": "fx",
+      "length": 3132,
+      "offset": 51442
+    },
+    "CFB000197": {
+      "bank": "fx",
+      "length": 3184,
+      "offset": 54574
+    },
+    "CFB000200": {
+      "bank": "fx",
+      "length": 5848,
+      "offset": 57758
+    },
+    "CFB000201": {
+      "bank": "fx",
+      "length": 7209,
+      "offset": 63606
+    },
+    "CFB000206": {
+      "bank": "fx",
+      "length": 6275,
+      "offset": 70815
+    },
+    "CFB000209": {
+      "bank": "fx",
+      "length": 8082,
+      "offset": 77090
+    },
+    "CFB000225": {
+      "bank": "fx",
+      "length": 4930,
+      "offset": 85172
+    },
+    "CFB000242": {
+      "bank": "fx",
+      "length": 3319,
+      "offset": 90102
+    },
+    "CFB000252": {
+      "bank": "fx",
+      "length": 8147,
+      "offset": 93421
+    },
+    "CFB000258": {
+      "bank": "fx",
+      "length": 5924,
+      "offset": 101568
+    },
+    "CFB000312": {
+      "bank": "fx",
+      "length": 2481,
+      "offset": 107492
+    },
+    "CFB000325": {
+      "bank": "fx",
+      "length": 2811,
+      "offset": 109973
+    },
+    "CFB000453": {
+      "bank": "fx",
+      "length": 2955,
+      "offset": 112784
+    },
+    "CFB000471": {
+      "bank": "fx",
+      "length": 6426,
+      "offset": 115739
+    },
+    "CFB000508": {
+      "bank": "fx",
+      "length": 2310,
+      "offset": 122165
+    },
+    "CFB000520": {
+      "bank": "fx",
+      "length": 3122,
+      "offset": 124475
+    },
+    "CFB000553": {
+      "bank": "fx",
+      "length": 2504,
+      "offset": 127597
+    },
+    "CFB000569": {
+      "bank": "fx",
+      "length": 3193,
+      "offset": 130101
+    },
+    "CFB000579": {
+      "bank": "fx",
+      "length": 2447,
+      "offset": 133294
+    },
+    "CFB000647": {
+      "bank": "fx",
+      "length": 2629,
+      "offset": 135741
+    },
+    "CFB000673": {
+      "bank": "fx",
+      "length": 2278,
+      "offset": 138370
+    },
+    "CFB000698": {
+      "bank": "fx",
+      "length": 1916,
+      "offset": 140648
+    },
+    "CFB000714": {
+      "bank": "fx",
+      "length": 7126,
+      "offset": 142564
+    },
+    "CFB000794": {
+      "bank": "fx",
+      "length": 2281,
+      "offset": 149690
+    },
+    "CFB000928": {
+      "bank": "fx",
+      "length": 2442,
+      "offset": 151971
+    },
+    "CFB001028": {
+      "bank": "fx",
+      "length": 3006,
+      "offset": 154413
+    },
+    "CFB001128": {
+      "bank": "fx",
+      "length": 2283,
+      "offset": 157419
+    },
+    "CFB001283": {
+      "bank": "fx",
+      "length": 6981,
+      "offset": 159702
+    },
+    "CFB001344": {
+      "bank": "fx",
+      "length": 8885,
+      "offset": 166683
+    },
+    "CFB001588": {
+      "bank": "fx",
+      "length": 12270,
+      "offset": 175568
+    },
+    "CFB001704": {
+      "bank": "fx",
+      "length": 14684,
+      "offset": 187838
+    },
+    "CFB001709": {
+      "bank": "fx",
+      "length": 2411,
+      "offset": 202522
+    },
+    "CFB001801": {
+      "bank": "fx",
+      "length": 2109,
+      "offset": 204933
+    },
+    "CFB001839": {
+      "bank": "fx",
+      "length": 2662,
+      "offset": 207042
+    },
+    "CFB001916": {
+      "bank": "fx",
+      "length": 16674,
+      "offset": 209704
+    },
+    "CFB002061": {
+      "bank": "fx",
+      "length": 6999,
+      "offset": 226378
+    },
+    "CFB002096": {
+      "bank": "fx",
+      "length": 3113,
+      "offset": 233377
+    },
+    "CFB002136": {
+      "bank": "fx",
+      "length": 1936,
+      "offset": 236490
+    },
+    "CFB002176": {
+      "bank": "fx",
+      "length": 2232,
+      "offset": 238426
+    },
+    "CFB002242": {
+      "bank": "fx",
+      "length": 2225,
+      "offset": 240658
+    },
+    "CFB002411": {
+      "bank": "fx",
+      "length": 9755,
+      "offset": 242883
+    },
+    "CFB002535": {
+      "bank": "fx",
+      "length": 2280,
+      "offset": 252638
+    },
+    "CFB002668": {
+      "bank": "fx",
+      "length": 2457,
+      "offset": 254918
+    },
+    "CFB002846": {
+      "bank": "fx",
+      "length": 17932,
+      "offset": 257375
+    },
+    "CFB002914": {
+      "bank": "fx",
+      "length": 22302,
+      "offset": 275307
+    },
+    "CFB003393": {
+      "bank": "fx",
+      "length": 15396,
+      "offset": 297609
+    },
+    "CFB004079": {
+      "bank": "fx",
+      "length": 481182,
+      "offset": 313005
+    },
+    "CFB005105": {
+      "bank": "fx",
+      "length": 4290,
+      "offset": 794187
+    },
+    "CFB005201": {
+      "bank": "fx",
+      "length": 4279,
+      "offset": 798477
+    },
+    "CFB005371": {
+      "bank": "fx",
+      "length": 4015,
+      "offset": 802756
+    },
+    "CFB005458": {
+      "bank": "fx",
+      "length": 6196,
+      "offset": 806771
+    },
+    "CFB008390": {
+      "bank": "fx",
+      "length": 21808,
+      "offset": 812967
+    },
+    "CFB009152": {
+      "bank": "fx",
+      "length": 17532,
+      "offset": 834775
+    },
+    "CFB009193": {
+      "bank": "fx",
+      "length": 18110,
+      "offset": 852307
+    },
+    "CFB009370": {
+      "bank": "fx",
+      "length": 765745,
+      "offset": 870417
+    },
+    "CFB010536": {
+      "bank": "fx",
+      "length": 347641,
+      "offset": 1636162
+    },
+    "CFB014687": {
+      "bank": "fx",
+      "length": 15701,
+      "offset": 1983803
+    },
+    "CFB015210": {
+      "bank": "fx",
+      "length": 17749,
+      "offset": 1999504
+    },
+    "CFB016140": {
+      "bank": "fx",
+      "length": 208251,
+      "offset": 2017253
+    },
+    "CFB016160": {
+      "bank": "fx",
+      "length": 128842,
+      "offset": 2225504
+    },
+    "CFB016210": {
+      "bank": "fx",
+      "length": 220474,
+      "offset": 2354346
+    },
+    "CFB017698": {
+      "bank": "band",
+      "length": 74101,
+      "offset": 0
+    },
+    "CFB017699": {
+      "bank": "band",
+      "length": 74076,
+      "offset": 74101
+    },
+    "CFB017700": {
+      "bank": "band",
+      "length": 74117,
+      "offset": 148177
+    },
+    "CFB017702": {
+      "bank": "band",
+      "length": 74061,
+      "offset": 222294
+    },
+    "CFB017703": {
+      "bank": "band",
+      "length": 74055,
+      "offset": 296355
+    },
+    "CFB017706": {
+      "bank": "band",
+      "length": 74059,
+      "offset": 370410
+    },
+    "CFB017707": {
+      "bank": "band",
+      "length": 74057,
+      "offset": 444469
+    },
+    "CFB017708": {
+      "bank": "band",
+      "length": 74054,
+      "offset": 518526
+    },
+    "CFB017710": {
+      "bank": "band",
+      "length": 74105,
+      "offset": 592580
+    },
+    "CFB017711": {
+      "bank": "band",
+      "length": 74156,
+      "offset": 666685
+    },
+    "CFB017713": {
+      "bank": "band",
+      "length": 74052,
+      "offset": 740841
+    },
+    "CFB017714": {
+      "bank": "band",
+      "length": 74095,
+      "offset": 814893
+    },
+    "CFB017718": {
+      "bank": "band",
+      "length": 74099,
+      "offset": 888988
+    },
+    "CFB017720": {
+      "bank": "band",
+      "length": 74093,
+      "offset": 963087
+    },
+    "CFB017722": {
+      "bank": "band",
+      "length": 74040,
+      "offset": 1037180
+    },
+    "CFB017723": {
+      "bank": "band",
+      "length": 74103,
+      "offset": 1111220
+    },
+    "CFB017724": {
+      "bank": "band",
+      "length": 74087,
+      "offset": 1185323
+    },
+    "CFB017725": {
+      "bank": "band",
+      "length": 74050,
+      "offset": 1259410
+    },
+    "CFB017727": {
+      "bank": "band",
+      "length": 74058,
+      "offset": 1333460
+    },
+    "CFB017728": {
+      "bank": "band",
+      "length": 75500,
+      "offset": 1407518
+    },
+    "CFB017729": {
+      "bank": "band",
+      "length": 74055,
+      "offset": 1483018
+    },
+    "CFB017730": {
+      "bank": "band",
+      "length": 75473,
+      "offset": 1557073
+    },
+    "CFB017731": {
+      "bank": "band",
+      "length": 74027,
+      "offset": 1632546
+    },
+    "CFB017732": {
+      "bank": "band",
+      "length": 74792,
+      "offset": 1706573
+    },
+    "CFB017735": {
+      "bank": "band",
+      "length": 74053,
+      "offset": 1781365
+    },
+    "CFB017736": {
+      "bank": "band",
+      "length": 74050,
+      "offset": 1855418
+    },
+    "CFB017737": {
+      "bank": "band",
+      "length": 74067,
+      "offset": 1929468
+    },
+    "CFB017738": {
+      "bank": "band",
+      "length": 74092,
+      "offset": 2003535
+    },
+    "CFB017739": {
+      "bank": "band",
+      "length": 74061,
+      "offset": 2077627
+    },
+    "CFB017740": {
+      "bank": "band",
+      "length": 74112,
+      "offset": 2151688
+    },
+    "CFB017741": {
+      "bank": "band",
+      "length": 74102,
+      "offset": 2225800
+    },
+    "CFB017742": {
+      "bank": "band",
+      "length": 74109,
+      "offset": 2299902
+    },
+    "CFB017746": {
+      "bank": "band",
+      "length": 74073,
+      "offset": 2374011
+    },
+    "CFB017747": {
+      "bank": "band",
+      "length": 74126,
+      "offset": 2448084
+    },
+    "CFB017748": {
+      "bank": "band",
+      "length": 74694,
+      "offset": 2522210
+    },
+    "CFB017749": {
+      "bank": "band",
+      "length": 76334,
+      "offset": 2596904
+    },
+    "CFB017750": {
+      "bank": "band",
+      "length": 75256,
+      "offset": 2673238
+    },
+    "CFB017751": {
+      "bank": "band",
+      "length": 74071,
+      "offset": 2748494
+    },
+    "CFB017752": {
+      "bank": "band",
+      "length": 74034,
+      "offset": 2822565
+    },
+    "CFB017753": {
+      "bank": "band",
+      "length": 76806,
+      "offset": 2896599
+    },
+    "CFB017754": {
+      "bank": "band",
+      "length": 74098,
+      "offset": 2973405
+    },
+    "CFB017755": {
+      "bank": "band",
+      "length": 74091,
+      "offset": 3047503
+    },
+    "CFB017757": {
+      "bank": "band",
+      "length": 74154,
+      "offset": 3121594
+    },
+    "CFB017759": {
+      "bank": "band",
+      "length": 74031,
+      "offset": 3195748
+    },
+    "CFB017760": {
+      "bank": "band",
+      "length": 74112,
+      "offset": 3269779
+    },
+    "CFB017761": {
+      "bank": "band",
+      "length": 74274,
+      "offset": 3343891
+    },
+    "CFB017762": {
+      "bank": "band",
+      "length": 74144,
+      "offset": 3418165
+    },
+    "CFB017763": {
+      "bank": "band",
+      "length": 74086,
+      "offset": 3492309
+    },
+    "CFB017764": {
+      "bank": "band",
+      "length": 74136,
+      "offset": 3566395
+    },
+    "CFB017767": {
+      "bank": "band",
+      "length": 74170,
+      "offset": 3640531
+    },
+    "CFB017768": {
+      "bank": "band",
+      "length": 74098,
+      "offset": 3714701
+    },
+    "CFB017769": {
+      "bank": "band",
+      "length": 74035,
+      "offset": 3788799
+    },
+    "CFB017770": {
+      "bank": "band",
+      "length": 74103,
+      "offset": 3862834
+    },
+    "CFB017771": {
+      "bank": "band",
+      "length": 74091,
+      "offset": 3936937
+    },
+    "CFB017772": {
+      "bank": "band",
+      "length": 74061,
+      "offset": 4011028
+    },
+    "CFB017773": {
+      "bank": "band",
+      "length": 74099,
+      "offset": 4085089
+    },
+    "CFB017774": {
+      "bank": "band",
+      "length": 74070,
+      "offset": 4159188
+    },
+    "CFB017775": {
+      "bank": "band",
+      "length": 75543,
+      "offset": 4233258
+    },
+    "CFB017777": {
+      "bank": "band",
+      "length": 74091,
+      "offset": 4308801
+    },
+    "CFB017779": {
+      "bank": "band",
+      "length": 74088,
+      "offset": 4382892
+    },
+    "CFB017780": {
+      "bank": "band",
+      "length": 74089,
+      "offset": 4456980
+    },
+    "CFB017782": {
+      "bank": "band",
+      "length": 74055,
+      "offset": 4531069
+    },
+    "CFB017783": {
+      "bank": "band",
+      "length": 74174,
+      "offset": 4605124
+    },
+    "CFB017784": {
+      "bank": "band",
+      "length": 74143,
+      "offset": 4679298
+    },
+    "CFB017785": {
+      "bank": "band",
+      "length": 74179,
+      "offset": 4753441
+    },
+    "CFB017786": {
+      "bank": "band",
+      "length": 74069,
+      "offset": 4827620
+    },
+    "CFB017787": {
+      "bank": "band",
+      "length": 74101,
+      "offset": 4901689
+    },
+    "CFB017788": {
+      "bank": "band",
+      "length": 74183,
+      "offset": 4975790
+    },
+    "CFB017789": {
+      "bank": "band",
+      "length": 74119,
+      "offset": 5049973
+    },
+    "CFB017790": {
+      "bank": "band",
+      "length": 74081,
+      "offset": 5124092
+    },
+    "CFB017791": {
+      "bank": "band",
+      "length": 74084,
+      "offset": 5198173
+    },
+    "CFB017792": {
+      "bank": "band",
+      "length": 74090,
+      "offset": 5272257
+    },
+    "CFB017794": {
+      "bank": "band",
+      "length": 74186,
+      "offset": 5346347
+    },
+    "CFB017795": {
+      "bank": "band",
+      "length": 74061,
+      "offset": 5420533
+    },
+    "CFB017796": {
+      "bank": "band",
+      "length": 74196,
+      "offset": 5494594
+    },
+    "CFB017797": {
+      "bank": "band",
+      "length": 74122,
+      "offset": 5568790
+    },
+    "CFB017798": {
+      "bank": "band",
+      "length": 74115,
+      "offset": 5642912
+    },
+    "CFB017799": {
+      "bank": "band",
+      "length": 74093,
+      "offset": 5717027
+    },
+    "CFB017800": {
+      "bank": "band",
+      "length": 74047,
+      "offset": 5791120
+    },
+    "CFB017801": {
+      "bank": "band",
+      "length": 74081,
+      "offset": 5865167
+    },
+    "CFB017802": {
+      "bank": "band",
+      "length": 74079,
+      "offset": 5939248
+    },
+    "CFB017803": {
+      "bank": "band",
+      "length": 74113,
+      "offset": 6013327
+    },
+    "CFB017805": {
+      "bank": "band",
+      "length": 74101,
+      "offset": 6087440
+    },
+    "CFB017806": {
+      "bank": "band",
+      "length": 74119,
+      "offset": 6161541
+    },
+    "CFB017807": {
+      "bank": "band",
+      "length": 74068,
+      "offset": 6235660
+    },
+    "CFB017808": {
+      "bank": "band",
+      "length": 74064,
+      "offset": 6309728
+    },
+    "CFB017809": {
+      "bank": "band",
+      "length": 74087,
+      "offset": 6383792
+    },
+    "CFB017810": {
+      "bank": "band",
+      "length": 74050,
+      "offset": 6457879
+    },
+    "CFB017812": {
+      "bank": "band",
+      "length": 74069,
+      "offset": 6531929
+    },
+    "CFB017813": {
+      "bank": "band",
+      "length": 74098,
+      "offset": 6605998
+    },
+    "CFB017814": {
+      "bank": "band",
+      "length": 74086,
+      "offset": 6680096
+    },
+    "CFB017815": {
+      "bank": "band",
+      "length": 74063,
+      "offset": 6754182
+    },
+    "CFB017816": {
+      "bank": "band",
+      "length": 74086,
+      "offset": 6828245
+    },
+    "CFB017817": {
+      "bank": "band",
+      "length": 74123,
+      "offset": 6902331
+    },
+    "CFB017818": {
+      "bank": "band",
+      "length": 74123,
+      "offset": 6976454
+    },
+    "CFB017819": {
+      "bank": "band",
+      "length": 74102,
+      "offset": 7050577
+    },
+    "CFB017820": {
+      "bank": "band",
+      "length": 74109,
+      "offset": 7124679
+    },
+    "CFB017821": {
+      "bank": "band",
+      "length": 74044,
+      "offset": 7198788
+    },
+    "CFB017822": {
+      "bank": "band",
+      "length": 74000,
+      "offset": 7272832
+    },
+    "CFB017823": {
+      "bank": "band",
+      "length": 74060,
+      "offset": 7346832
+    },
+    "CFB017824": {
+      "bank": "band",
+      "length": 74097,
+      "offset": 7420892
+    },
+    "CFB017825": {
+      "bank": "band",
+      "length": 74076,
+      "offset": 7494989
+    },
+    "CFB017826": {
+      "bank": "band",
+      "length": 74089,
+      "offset": 7569065
+    },
+    "CFB017827": {
+      "bank": "band",
+      "length": 74051,
+      "offset": 7643154
+    },
+    "CFB017828": {
+      "bank": "band",
+      "length": 74128,
+      "offset": 7717205
+    },
+    "CFB017829": {
+      "bank": "band",
+      "length": 74100,
+      "offset": 7791333
+    },
+    "CFB017830": {
+      "bank": "band",
+      "length": 74101,
+      "offset": 7865433
+    },
+    "CFB017831": {
+      "bank": "band",
+      "length": 73985,
+      "offset": 7939534
+    },
+    "CFB017832": {
+      "bank": "band",
+      "length": 74116,
+      "offset": 8013519
+    },
+    "CFB017833": {
+      "bank": "band",
+      "length": 74084,
+      "offset": 8087635
+    },
+    "CFB017834": {
+      "bank": "band",
+      "length": 74022,
+      "offset": 8161719
+    },
+    "CFB017835": {
+      "bank": "band",
+      "length": 74071,
+      "offset": 8235741
+    },
+    "CFB017836": {
+      "bank": "band",
+      "length": 74071,
+      "offset": 8309812
+    },
+    "CFB017837": {
+      "bank": "band",
+      "length": 74000,
+      "offset": 8383883
+    },
+    "CFB017838": {
+      "bank": "band",
+      "length": 74040,
+      "offset": 8457883
+    },
+    "CFB017845": {
+      "bank": "band",
+      "length": 74082,
+      "offset": 8531923
+    },
+    "CFB017860": {
+      "bank": "band",
+      "length": 74470,
+      "offset": 8606005
+    },
+    "CFB017861": {
+      "bank": "band",
+      "length": 74124,
+      "offset": 8680475
+    },
+    "CFB017874": {
+      "bank": "band",
+      "length": 74112,
+      "offset": 8754599
+    },
+    "CFB017883": {
+      "bank": "band",
+      "length": 74078,
+      "offset": 8828711
+    },
+    "CFB017920": {
+      "bank": "band",
+      "length": 74051,
+      "offset": 8902789
+    },
+    "CFB017937": {
+      "bank": "band",
+      "length": 74068,
+      "offset": 8976840
+    },
+    "CFB017995": {
+      "bank": "band",
+      "length": 74106,
+      "offset": 9050908
+    },
+    "CFB018025": {
+      "bank": "band",
+      "length": 74123,
+      "offset": 9125014
+    },
+    "CFB018031": {
+      "bank": "band",
+      "length": 74143,
+      "offset": 9199137
+    },
+    "CFB018033": {
+      "bank": "band",
+      "length": 74117,
+      "offset": 9273280
+    },
+    "CFB018046": {
+      "bank": "band",
+      "length": 74076,
+      "offset": 9347397
+    },
+    "CFB018047": {
+      "bank": "band",
+      "length": 74112,
+      "offset": 9421473
+    },
+    "CFB018050": {
+      "bank": "band",
+      "length": 74109,
+      "offset": 9495585
+    },
+    "CFB018055": {
+      "bank": "band",
+      "length": 74121,
+      "offset": 9569694
+    },
+    "CFB018059": {
+      "bank": "band",
+      "length": 73966,
+      "offset": 9643815
+    },
+    "CFB018061": {
+      "bank": "band",
+      "length": 74053,
+      "offset": 9717781
+    },
+    "CFB018066": {
+      "bank": "band",
+      "length": 74052,
+      "offset": 9791834
+    },
+    "CFB018074": {
+      "bank": "band",
+      "length": 74136,
+      "offset": 9865886
+    },
+    "CFB018089": {
+      "bank": "band",
+      "length": 74095,
+      "offset": 9940022
+    },
+    "CFB018093": {
+      "bank": "band",
+      "length": 74187,
+      "offset": 10014117
+    },
+    "CFB018094": {
+      "bank": "band",
+      "length": 74113,
+      "offset": 10088304
+    },
+    "CFB024929": {
+      "bank": "booth",
+      "length": 18259,
+      "offset": 0
+    },
+    "CFB024933": {
+      "bank": "booth",
+      "length": 22484,
+      "offset": 18259
+    },
+    "CFB024935": {
+      "bank": "booth",
+      "length": 21163,
+      "offset": 40743
+    },
+    "CFB024943": {
+      "bank": "booth",
+      "length": 18942,
+      "offset": 61906
+    },
+    "CFB024944": {
+      "bank": "booth",
+      "length": 19084,
+      "offset": 80848
+    },
+    "CFB024945": {
+      "bank": "booth",
+      "length": 19530,
+      "offset": 99932
+    },
+    "CFB024947": {
+      "bank": "booth",
+      "length": 19869,
+      "offset": 119462
+    },
+    "CFB024949": {
+      "bank": "booth",
+      "length": 16896,
+      "offset": 139331
+    },
+    "CFB024952": {
+      "bank": "booth",
+      "length": 18958,
+      "offset": 156227
+    },
+    "CFB024956": {
+      "bank": "booth",
+      "length": 16325,
+      "offset": 175185
+    },
+    "CFB024960": {
+      "bank": "booth",
+      "length": 18618,
+      "offset": 191510
+    },
+    "CFB024961": {
+      "bank": "booth",
+      "length": 18685,
+      "offset": 210128
+    },
+    "CFB024963": {
+      "bank": "booth",
+      "length": 18454,
+      "offset": 228813
+    },
+    "CFB024964": {
+      "bank": "booth",
+      "length": 19151,
+      "offset": 247267
+    },
+    "CFB024965": {
+      "bank": "booth",
+      "length": 18746,
+      "offset": 266418
+    },
+    "CFB024966": {
+      "bank": "booth",
+      "length": 17909,
+      "offset": 285164
+    },
+    "CFB024967": {
+      "bank": "booth",
+      "length": 18077,
+      "offset": 303073
+    },
+    "CFB024969": {
+      "bank": "booth",
+      "length": 20554,
+      "offset": 321150
+    },
+    "CFB024972": {
+      "bank": "booth",
+      "length": 18017,
+      "offset": 341704
+    },
+    "CFB024974": {
+      "bank": "booth",
+      "length": 20920,
+      "offset": 359721
+    },
+    "CFB024975": {
+      "bank": "booth",
+      "length": 18259,
+      "offset": 380641
+    },
+    "CFB024976": {
+      "bank": "booth",
+      "length": 18231,
+      "offset": 398900
+    },
+    "CFB024977": {
+      "bank": "booth",
+      "length": 20080,
+      "offset": 417131
+    },
+    "CFB024979": {
+      "bank": "booth",
+      "length": 17048,
+      "offset": 437211
+    },
+    "CFB024980": {
+      "bank": "booth",
+      "length": 20172,
+      "offset": 454259
+    },
+    "CFB024984": {
+      "bank": "booth",
+      "length": 18577,
+      "offset": 474431
+    },
+    "CFB024985": {
+      "bank": "booth",
+      "length": 19941,
+      "offset": 493008
+    },
+    "CFB024988": {
+      "bank": "booth",
+      "length": 19769,
+      "offset": 512949
+    },
+    "CFB024990": {
+      "bank": "booth",
+      "length": 19004,
+      "offset": 532718
+    },
+    "CFB024996": {
+      "bank": "booth",
+      "length": 17583,
+      "offset": 551722
+    },
+    "CFB024997": {
+      "bank": "booth",
+      "length": 23517,
+      "offset": 569305
+    },
+    "CFB024999": {
+      "bank": "booth",
+      "length": 17203,
+      "offset": 592822
+    },
+    "CFB025002": {
+      "bank": "booth",
+      "length": 18415,
+      "offset": 610025
+    },
+    "CFB025004": {
+      "bank": "booth",
+      "length": 22553,
+      "offset": 628440
+    },
+    "CFB025006": {
+      "bank": "booth",
+      "length": 19152,
+      "offset": 650993
+    },
+    "CFB025008": {
+      "bank": "booth",
+      "length": 18749,
+      "offset": 670145
+    },
+    "CFB025013": {
+      "bank": "booth",
+      "length": 18600,
+      "offset": 688894
+    },
+    "CFB025014": {
+      "bank": "booth",
+      "length": 13421,
+      "offset": 707494
+    },
+    "CFB025015": {
+      "bank": "booth",
+      "length": 17044,
+      "offset": 720915
+    },
+    "CFB025018": {
+      "bank": "booth",
+      "length": 17924,
+      "offset": 737959
+    },
+    "CFB025021": {
+      "bank": "booth",
+      "length": 15441,
+      "offset": 755883
+    },
+    "CFB025024": {
+      "bank": "booth",
+      "length": 16005,
+      "offset": 771324
+    },
+    "CFB025025": {
+      "bank": "booth",
+      "length": 17370,
+      "offset": 787329
+    },
+    "CFB025027": {
+      "bank": "booth",
+      "length": 17584,
+      "offset": 804699
+    },
+    "CFB025029": {
+      "bank": "booth",
+      "length": 16345,
+      "offset": 822283
+    },
+    "CFB025032": {
+      "bank": "booth",
+      "length": 18403,
+      "offset": 838628
+    },
+    "CFB025034": {
+      "bank": "booth",
+      "length": 15644,
+      "offset": 857031
+    },
+    "CFB025036": {
+      "bank": "booth",
+      "length": 15150,
+      "offset": 872675
+    },
+    "CFB025037": {
+      "bank": "booth",
+      "length": 17001,
+      "offset": 887825
+    },
+    "CFB025038": {
+      "bank": "booth",
+      "length": 17751,
+      "offset": 904826
+    },
+    "CFB025039": {
+      "bank": "booth",
+      "length": 16015,
+      "offset": 922577
+    },
+    "CFB025040": {
+      "bank": "booth",
+      "length": 18403,
+      "offset": 938592
+    },
+    "CFB025041": {
+      "bank": "booth",
+      "length": 18958,
+      "offset": 956995
+    },
+    "CFB025044": {
+      "bank": "booth",
+      "length": 18846,
+      "offset": 975953
+    },
+    "CFB025046": {
+      "bank": "booth",
+      "length": 18059,
+      "offset": 994799
+    },
+    "CFB025050": {
+      "bank": "booth",
+      "length": 16651,
+      "offset": 1012858
+    },
+    "CFB025051": {
+      "bank": "booth",
+      "length": 16416,
+      "offset": 1029509
+    },
+    "CFB025058": {
+      "bank": "booth",
+      "length": 16771,
+      "offset": 1045925
+    },
+    "CFB025060": {
+      "bank": "booth",
+      "length": 15568,
+      "offset": 1062696
+    },
+    "CFB025061": {
+      "bank": "booth",
+      "length": 15620,
+      "offset": 1078264
+    },
+    "CFB025062": {
+      "bank": "booth",
+      "length": 17041,
+      "offset": 1093884
+    },
+    "CFB025063": {
+      "bank": "booth",
+      "length": 18780,
+      "offset": 1110925
+    },
+    "CFB025064": {
+      "bank": "booth",
+      "length": 18126,
+      "offset": 1129705
+    },
+    "CFB025066": {
+      "bank": "booth",
+      "length": 19351,
+      "offset": 1147831
+    },
+    "CFB025070": {
+      "bank": "booth",
+      "length": 14919,
+      "offset": 1167182
+    },
+    "CFB025071": {
+      "bank": "booth",
+      "length": 14826,
+      "offset": 1182101
+    },
+    "CFB025073": {
+      "bank": "booth",
+      "length": 19316,
+      "offset": 1196927
+    },
+    "CFB025074": {
+      "bank": "booth",
+      "length": 17333,
+      "offset": 1216243
+    },
+    "CFB025075": {
+      "bank": "booth",
+      "length": 17590,
+      "offset": 1233576
+    },
+    "CFB025082": {
+      "bank": "booth",
+      "length": 16068,
+      "offset": 1251166
+    },
+    "CFB025083": {
+      "bank": "booth",
+      "length": 15528,
+      "offset": 1267234
+    },
+    "CFB025084": {
+      "bank": "booth",
+      "length": 15075,
+      "offset": 1282762
+    },
+    "CFB025085": {
+      "bank": "booth",
+      "length": 17861,
+      "offset": 1297837
+    },
+    "CFB025087": {
+      "bank": "booth",
+      "length": 18386,
+      "offset": 1315698
+    },
+    "CFB025088": {
+      "bank": "booth",
+      "length": 17852,
+      "offset": 1334084
+    },
+    "CFB025090": {
+      "bank": "booth",
+      "length": 18629,
+      "offset": 1351936
+    },
+    "CFB025091": {
+      "bank": "booth",
+      "length": 19268,
+      "offset": 1370565
+    },
+    "CFB025092": {
+      "bank": "booth",
+      "length": 15643,
+      "offset": 1389833
+    },
+    "CFB025093": {
+      "bank": "booth",
+      "length": 19706,
+      "offset": 1405476
+    },
+    "CFB025094": {
+      "bank": "booth",
+      "length": 19895,
+      "offset": 1425182
+    },
+    "CFB025095": {
+      "bank": "booth",
+      "length": 19643,
+      "offset": 1445077
+    },
+    "CFB025096": {
+      "bank": "booth",
+      "length": 17217,
+      "offset": 1464720
+    },
+    "CFB025097": {
+      "bank": "booth",
+      "length": 17127,
+      "offset": 1481937
+    },
+    "CFB025098": {
+      "bank": "booth",
+      "length": 18957,
+      "offset": 1499064
+    },
+    "CFB025099": {
+      "bank": "booth",
+      "length": 18431,
+      "offset": 1518021
+    },
+    "CFB025100": {
+      "bank": "booth",
+      "length": 19373,
+      "offset": 1536452
+    },
+    "CFB025101": {
+      "bank": "booth",
+      "length": 19849,
+      "offset": 1555825
+    },
+    "CFB025103": {
+      "bank": "booth",
+      "length": 16163,
+      "offset": 1575674
+    },
+    "CFB025104": {
+      "bank": "booth",
+      "length": 14010,
+      "offset": 1591837
+    },
+    "CFB025105": {
+      "bank": "booth",
+      "length": 14693,
+      "offset": 1605847
+    },
+    "CFB025106": {
+      "bank": "booth",
+      "length": 15014,
+      "offset": 1620540
+    },
+    "CFB025107": {
+      "bank": "booth",
+      "length": 20694,
+      "offset": 1635554
+    },
+    "CFB025108": {
+      "bank": "booth",
+      "length": 19825,
+      "offset": 1656248
+    },
+    "CFB025110": {
+      "bank": "booth",
+      "length": 19980,
+      "offset": 1676073
+    },
+    "CFB025111": {
+      "bank": "booth",
+      "length": 17314,
+      "offset": 1696053
+    },
+    "CFB025112": {
+      "bank": "booth",
+      "length": 19410,
+      "offset": 1713367
+    },
+    "CFB025113": {
+      "bank": "booth",
+      "length": 17933,
+      "offset": 1732777
+    },
+    "CFB025114": {
+      "bank": "booth",
+      "length": 15034,
+      "offset": 1750710
+    },
+    "CFB025115": {
+      "bank": "booth",
+      "length": 15061,
+      "offset": 1765744
+    },
+    "CFB025116": {
+      "bank": "booth",
+      "length": 19939,
+      "offset": 1780805
+    },
+    "CFB025117": {
+      "bank": "booth",
+      "length": 19939,
+      "offset": 1800744
+    },
+    "CFB025119": {
+      "bank": "booth",
+      "length": 19494,
+      "offset": 1820683
+    },
+    "CFB025120": {
+      "bank": "booth",
+      "length": 17381,
+      "offset": 1840177
+    },
+    "CFB025121": {
+      "bank": "booth",
+      "length": 16276,
+      "offset": 1857558
+    },
+    "CFB025122": {
+      "bank": "booth",
+      "length": 18672,
+      "offset": 1873834
+    },
+    "CFB025124": {
+      "bank": "booth",
+      "length": 16866,
+      "offset": 1892506
+    },
+    "CFB025125": {
+      "bank": "booth",
+      "length": 16636,
+      "offset": 1909372
+    },
+    "CFB025126": {
+      "bank": "booth",
+      "length": 19676,
+      "offset": 1926008
+    },
+    "CFB025128": {
+      "bank": "booth",
+      "length": 18426,
+      "offset": 1945684
+    },
+    "CFB025129": {
+      "bank": "booth",
+      "length": 19958,
+      "offset": 1964110
+    },
+    "CFB025131": {
+      "bank": "booth",
+      "length": 15612,
+      "offset": 1984068
+    },
+    "CFB025133": {
+      "bank": "booth",
+      "length": 18446,
+      "offset": 1999680
+    },
+    "CFB025134": {
+      "bank": "booth",
+      "length": 15862,
+      "offset": 2018126
+    },
+    "CFB025135": {
+      "bank": "booth",
+      "length": 13153,
+      "offset": 2033988
+    },
+    "CFB025137": {
+      "bank": "booth",
+      "length": 18182,
+      "offset": 2047141
+    },
+    "CFB025140": {
+      "bank": "booth",
+      "length": 18765,
+      "offset": 2065323
+    },
+    "CFB025143": {
+      "bank": "booth",
+      "length": 15472,
+      "offset": 2084088
+    },
+    "CFB025145": {
+      "bank": "booth",
+      "length": 15833,
+      "offset": 2099560
+    },
+    "CFB025146": {
+      "bank": "booth",
+      "length": 17659,
+      "offset": 2115393
+    },
+    "CFB025149": {
+      "bank": "booth",
+      "length": 17192,
+      "offset": 2133052
+    },
+    "CFB025151": {
+      "bank": "booth",
+      "length": 14289,
+      "offset": 2150244
+    },
+    "CFB025152": {
+      "bank": "booth",
+      "length": 19467,
+      "offset": 2164533
+    },
+    "CFB025153": {
+      "bank": "booth",
+      "length": 14721,
+      "offset": 2184000
+    },
+    "CFB025155": {
+      "bank": "booth",
+      "length": 17371,
+      "offset": 2198721
+    },
+    "CFB025157": {
+      "bank": "booth",
+      "length": 18215,
+      "offset": 2216092
+    },
+    "CFB025161": {
+      "bank": "booth",
+      "length": 16308,
+      "offset": 2234307
+    },
+    "CFB025163": {
+      "bank": "booth",
+      "length": 18415,
+      "offset": 2250615
+    },
+    "CFB025164": {
+      "bank": "booth",
+      "length": 17955,
+      "offset": 2269030
+    },
+    "CFB025165": {
+      "bank": "booth",
+      "length": 17267,
+      "offset": 2286985
+    },
+    "CFB025166": {
+      "bank": "booth",
+      "length": 15606,
+      "offset": 2304252
+    },
+    "CFB025169": {
+      "bank": "booth",
+      "length": 17927,
+      "offset": 2319858
+    },
+    "CFB025173": {
+      "bank": "booth",
+      "length": 15842,
+      "offset": 2337785
+    },
+    "CFB025177": {
+      "bank": "booth",
+      "length": 18288,
+      "offset": 2353627
+    },
+    "CFB025178": {
+      "bank": "booth",
+      "length": 17772,
+      "offset": 2371915
+    },
+    "CFB025186": {
+      "bank": "booth",
+      "length": 18209,
+      "offset": 2389687
+    },
+    "CFB025187": {
+      "bank": "booth",
+      "length": 19415,
+      "offset": 2407896
+    },
+    "CFB025188": {
+      "bank": "booth",
+      "length": 25040,
+      "offset": 2427311
+    },
+    "CFB025189": {
+      "bank": "booth",
+      "length": 16500,
+      "offset": 2452351
+    },
+    "CFB025197": {
+      "bank": "booth",
+      "length": 17763,
+      "offset": 2468851
+    },
+    "CFB025198": {
+      "bank": "booth",
+      "length": 17535,
+      "offset": 2486614
+    },
+    "CFB025201": {
+      "bank": "booth",
+      "length": 19659,
+      "offset": 2504149
+    },
+    "CFB025202": {
+      "bank": "booth",
+      "length": 21981,
+      "offset": 2523808
+    },
+    "CFB025203": {
+      "bank": "booth",
+      "length": 23124,
+      "offset": 2545789
+    },
+    "CFB025204": {
+      "bank": "booth",
+      "length": 17187,
+      "offset": 2568913
+    },
+    "CFB026166": {
+      "bank": "booth",
+      "length": 12713,
+      "offset": 2586100
+    },
+    "CFB027835": {
+      "bank": "booth",
+      "length": 12075,
+      "offset": 2598813
+    },
+    "CFB027842": {
+      "bank": "booth",
+      "length": 12094,
+      "offset": 2610888
+    },
+    "CFB029719": {
+      "bank": "booth",
+      "length": 22928,
+      "offset": 2622982
+    },
+    "CFB029720": {
+      "bank": "booth",
+      "length": 22146,
+      "offset": 2645910
+    },
+    "CFB030310": {
+      "bank": "booth",
+      "length": 15562,
+      "offset": 2668056
+    },
+    "CFB030316": {
+      "bank": "booth",
+      "length": 16104,
+      "offset": 2683618
+    },
+    "CFB030437": {
+      "bank": "booth",
+      "length": 19273,
+      "offset": 2699722
+    },
+    "CFB030439": {
+      "bank": "booth",
+      "length": 18837,
+      "offset": 2718995
+    },
+    "CFB030441": {
+      "bank": "booth",
+      "length": 12072,
+      "offset": 2737832
+    },
+    "CFB030442": {
+      "bank": "booth",
+      "length": 17890,
+      "offset": 2749904
+    },
+    "CFB030447": {
+      "bank": "booth",
+      "length": 12413,
+      "offset": 2767794
+    },
+    "CFB030643": {
+      "bank": "booth",
+      "length": 25513,
+      "offset": 2780207
+    },
+    "CFB034033": {
+      "bank": "booth",
+      "length": 11817,
+      "offset": 2805720
+    },
+    "CFB034034": {
+      "bank": "booth",
+      "length": 13524,
+      "offset": 2817537
+    },
+    "CFB034038": {
+      "bank": "booth",
+      "length": 8353,
+      "offset": 2831061
+    },
+    "CFB034039": {
+      "bank": "booth",
+      "length": 10329,
+      "offset": 2839414
+    },
+    "CFB034040": {
+      "bank": "booth",
+      "length": 22475,
+      "offset": 2849743
+    },
+    "CFB034540": {
+      "bank": "booth",
+      "length": 6507,
+      "offset": 2872218
+    },
+    "CFB034545": {
+      "bank": "booth",
+      "length": 8294,
+      "offset": 2878725
+    },
+    "CFB038406": {
+      "bank": "booth",
+      "length": 24205,
+      "offset": 2887019
+    },
+    "CFB038417": {
+      "bank": "booth",
+      "length": 13803,
+      "offset": 2911224
+    },
+    "CFB038418": {
+      "bank": "booth",
+      "length": 18119,
+      "offset": 2925027
+    },
+    "CFB038569": {
+      "bank": "booth",
+      "length": 20603,
+      "offset": 2943146
+    },
+    "CFB038570": {
+      "bank": "booth",
+      "length": 16130,
+      "offset": 2963749
+    },
+    "CFB040032": {
+      "bank": "booth",
+      "length": 8798,
+      "offset": 2979879
+    },
+    "CFB040033": {
+      "bank": "booth",
+      "length": 10707,
+      "offset": 2988677
+    },
+    "CFB040035": {
+      "bank": "booth",
+      "length": 9760,
+      "offset": 2999384
+    },
+    "CFB040038": {
+      "bank": "booth",
+      "length": 20572,
+      "offset": 3009144
+    },
+    "CFB040039": {
+      "bank": "booth",
+      "length": 20050,
+      "offset": 3029716
+    },
+    "CFB040398": {
+      "bank": "booth",
+      "length": 14780,
+      "offset": 3049766
+    },
+    "CFB041095": {
+      "bank": "booth",
+      "length": 15813,
+      "offset": 3064546
+    },
+    "CFB041098": {
+      "bank": "booth",
+      "length": 18204,
+      "offset": 3080359
+    },
+    "CFB041105": {
+      "bank": "booth",
+      "length": 20069,
+      "offset": 3098563
+    },
+    "CFB041106": {
+      "bank": "booth",
+      "length": 17676,
+      "offset": 3118632
+    },
+    "CFB044314": {
+      "bank": "booth",
+      "length": 9544,
+      "offset": 3136308
+    },
+    "CFB044315": {
+      "bank": "booth",
+      "length": 12996,
+      "offset": 3145852
+    },
+    "CFB044316": {
+      "bank": "booth",
+      "length": 11772,
+      "offset": 3158848
+    },
+    "CFB046227": {
+      "bank": "booth",
+      "length": 13742,
+      "offset": 3170620
+    },
+    "CFB046234": {
+      "bank": "booth",
+      "length": 16907,
+      "offset": 3184362
+    },
+    "CFB046243": {
+      "bank": "booth",
+      "length": 15203,
+      "offset": 3201269
+    },
+    "CFB046461": {
+      "bank": "booth",
+      "length": 15401,
+      "offset": 3216472
+    },
+    "CFB046463": {
+      "bank": "booth",
+      "length": 14796,
+      "offset": 3231873
+    },
+    "CFB046469": {
+      "bank": "booth",
+      "length": 16365,
+      "offset": 3246669
+    },
+    "CFB046730": {
+      "bank": "booth",
+      "length": 7032,
+      "offset": 3263034
+    },
+    "CFB046856": {
+      "bank": "booth",
+      "length": 19988,
+      "offset": 3270066
+    },
+    "CFB047045": {
+      "bank": "booth",
+      "length": 10469,
+      "offset": 3290054
+    },
+    "CFB049054": {
+      "bank": "booth",
+      "length": 19582,
+      "offset": 3300523
+    },
+    "CFB049056": {
+      "bank": "booth",
+      "length": 18771,
+      "offset": 3320105
+    },
+    "CFB049058": {
+      "bank": "booth",
+      "length": 15579,
+      "offset": 3338876
+    },
+    "CFB049059": {
+      "bank": "booth",
+      "length": 17958,
+      "offset": 3354455
+    },
+    "CFB049063": {
+      "bank": "booth",
+      "length": 15978,
+      "offset": 3372413
+    },
+    "CFB049876": {
+      "bank": "booth",
+      "length": 7538,
+      "offset": 3388391
+    },
+    "CFB049878": {
+      "bank": "booth",
+      "length": 8764,
+      "offset": 3395929
+    },
+    "CFB049884": {
+      "bank": "booth",
+      "length": 8994,
+      "offset": 3404693
+    },
+    "CFB049888": {
+      "bank": "booth",
+      "length": 8068,
+      "offset": 3413687
+    },
+    "CFB049892": {
+      "bank": "booth",
+      "length": 10888,
+      "offset": 3421755
+    },
+    "CFB049893": {
+      "bank": "booth",
+      "length": 8811,
+      "offset": 3432643
+    },
+    "CFB049897": {
+      "bank": "booth",
+      "length": 9363,
+      "offset": 3441454
+    },
+    "CFB049904": {
+      "bank": "booth",
+      "length": 9930,
+      "offset": 3450817
+    },
+    "CFB050311": {
+      "bank": "booth",
+      "length": 6783,
+      "offset": 3460747
+    },
+    "CFB050316": {
+      "bank": "booth",
+      "length": 7422,
+      "offset": 3467530
+    },
+    "CFB050804": {
+      "bank": "booth",
+      "length": 19468,
+      "offset": 3474952
+    },
+    "CFB050805": {
+      "bank": "booth",
+      "length": 21382,
+      "offset": 3494420
+    },
+    "CFB050806": {
+      "bank": "booth",
+      "length": 22123,
+      "offset": 3515802
+    },
+    "CFB050807": {
+      "bank": "booth",
+      "length": 24903,
+      "offset": 3537925
+    },
+    "CFB050808": {
+      "bank": "booth",
+      "length": 23296,
+      "offset": 3562828
+    },
+    "CFB050809": {
+      "bank": "booth",
+      "length": 21394,
+      "offset": 3586124
+    },
+    "CFB050810": {
+      "bank": "booth",
+      "length": 21589,
+      "offset": 3607518
+    },
+    "CFB050811": {
+      "bank": "booth",
+      "length": 20200,
+      "offset": 3629107
+    },
+    "CFB050812": {
+      "bank": "booth",
+      "length": 20422,
+      "offset": 3649307
+    },
+    "CFB050813": {
+      "bank": "booth",
+      "length": 19839,
+      "offset": 3669729
+    },
+    "CFB050890": {
+      "bank": "booth",
+      "length": 21472,
+      "offset": 3689568
+    },
+    "CFB050891": {
+      "bank": "booth",
+      "length": 22720,
+      "offset": 3711040
+    },
+    "CFB050892": {
+      "bank": "booth",
+      "length": 20898,
+      "offset": 3733760
+    },
+    "CFB050893": {
+      "bank": "booth",
+      "length": 21726,
+      "offset": 3754658
+    },
+    "CFB050894": {
+      "bank": "booth",
+      "length": 25809,
+      "offset": 3776384
+    },
+    "CFB050895": {
+      "bank": "booth",
+      "length": 24369,
+      "offset": 3802193
+    },
+    "CFB050896": {
+      "bank": "booth",
+      "length": 22834,
+      "offset": 3826562
+    },
+    "CFB050897": {
+      "bank": "booth",
+      "length": 24385,
+      "offset": 3849396
+    },
+    "CFB050898": {
+      "bank": "booth",
+      "length": 27455,
+      "offset": 3873781
+    },
+    "CFB050899": {
+      "bank": "booth",
+      "length": 25006,
+      "offset": 3901236
+    },
+    "CFB050900": {
+      "bank": "booth",
+      "length": 24825,
+      "offset": 3926242
+    },
+    "CFB050901": {
+      "bank": "booth",
+      "length": 24561,
+      "offset": 3951067
+    },
+    "CFB050902": {
+      "bank": "booth",
+      "length": 27280,
+      "offset": 3975628
+    },
+    "CFB050904": {
+      "bank": "booth",
+      "length": 24210,
+      "offset": 4002908
+    },
+    "CFB050907": {
+      "bank": "booth",
+      "length": 25301,
+      "offset": 4027118
+    },
+    "CFB050908": {
+      "bank": "booth",
+      "length": 24346,
+      "offset": 4052419
+    },
+    "CFB050909": {
+      "bank": "booth",
+      "length": 23508,
+      "offset": 4076765
+    },
+    "CFB050910": {
+      "bank": "booth",
+      "length": 25446,
+      "offset": 4100273
+    },
+    "CFB050911": {
+      "bank": "booth",
+      "length": 30187,
+      "offset": 4125719
+    },
+    "CFB050912": {
+      "bank": "booth",
+      "length": 27001,
+      "offset": 4155906
+    },
+    "CFB050914": {
+      "bank": "booth",
+      "length": 25358,
+      "offset": 4182907
+    },
+    "CFB050916": {
+      "bank": "booth",
+      "length": 29312,
+      "offset": 4208265
+    },
+    "CFB050917": {
+      "bank": "booth",
+      "length": 34531,
+      "offset": 4237577
+    },
+    "CFB050918": {
+      "bank": "booth",
+      "length": 27527,
+      "offset": 4272108
+    },
+    "CFB050919": {
+      "bank": "booth",
+      "length": 27528,
+      "offset": 4299635
+    },
+    "CFB050920": {
+      "bank": "booth",
+      "length": 35079,
+      "offset": 4327163
+    },
+    "CFB050921": {
+      "bank": "booth",
+      "length": 25686,
+      "offset": 4362242
+    },
+    "CFB050922": {
+      "bank": "booth",
+      "length": 30511,
+      "offset": 4387928
+    },
+    "CFB050923": {
+      "bank": "booth",
+      "length": 30735,
+      "offset": 4418439
+    },
+    "CFB050924": {
+      "bank": "booth",
+      "length": 32770,
+      "offset": 4449174
+    },
+    "CFB050925": {
+      "bank": "booth",
+      "length": 30579,
+      "offset": 4481944
+    },
+    "CFB050926": {
+      "bank": "booth",
+      "length": 23626,
+      "offset": 4512523
+    },
+    "CFB050927": {
+      "bank": "booth",
+      "length": 25639,
+      "offset": 4536149
+    },
+    "CFB050929": {
+      "bank": "booth",
+      "length": 29135,
+      "offset": 4561788
+    },
+    "CFB050930": {
+      "bank": "booth",
+      "length": 28961,
+      "offset": 4590923
+    },
+    "CFB050932": {
+      "bank": "booth",
+      "length": 21662,
+      "offset": 4619884
+    },
+    "CFB050934": {
+      "bank": "booth",
+      "length": 21151,
+      "offset": 4641546
+    },
+    "CFB050936": {
+      "bank": "booth",
+      "length": 26828,
+      "offset": 4662697
+    },
+    "CFB050937": {
+      "bank": "booth",
+      "length": 27493,
+      "offset": 4689525
+    },
+    "CFB050938": {
+      "bank": "booth",
+      "length": 27269,
+      "offset": 4717018
+    },
+    "CFB050939": {
+      "bank": "booth",
+      "length": 30223,
+      "offset": 4744287
+    },
+    "CFB050940": {
+      "bank": "booth",
+      "length": 26179,
+      "offset": 4774510
+    },
+    "CFB050941": {
+      "bank": "booth",
+      "length": 29926,
+      "offset": 4800689
+    },
+    "CFB050942": {
+      "bank": "booth",
+      "length": 27961,
+      "offset": 4830615
+    },
+    "CFB050943": {
+      "bank": "booth",
+      "length": 33375,
+      "offset": 4858576
+    },
+    "CFB050944": {
+      "bank": "booth",
+      "length": 25559,
+      "offset": 4891951
+    },
+    "CFB050945": {
+      "bank": "booth",
+      "length": 26741,
+      "offset": 4917510
+    },
+    "CFB050946": {
+      "bank": "booth",
+      "length": 23984,
+      "offset": 4944251
+    },
+    "CFB050947": {
+      "bank": "booth",
+      "length": 28231,
+      "offset": 4968235
+    },
+    "CFB050948": {
+      "bank": "booth",
+      "length": 26456,
+      "offset": 4996466
+    },
+    "CFB050949": {
+      "bank": "booth",
+      "length": 24995,
+      "offset": 5022922
+    },
+    "CFB050950": {
+      "bank": "booth",
+      "length": 25685,
+      "offset": 5047917
+    },
+    "CFB050951": {
+      "bank": "booth",
+      "length": 24047,
+      "offset": 5073602
+    },
+    "CFB050952": {
+      "bank": "booth",
+      "length": 27748,
+      "offset": 5097649
+    },
+    "CFB050953": {
+      "bank": "booth",
+      "length": 26109,
+      "offset": 5125397
+    },
+    "CFB050954": {
+      "bank": "booth",
+      "length": 24059,
+      "offset": 5151506
+    },
+    "CFB050955": {
+      "bank": "booth",
+      "length": 28547,
+      "offset": 5175565
+    },
+    "CFB050956": {
+      "bank": "booth",
+      "length": 24839,
+      "offset": 5204112
+    },
+    "CFB050957": {
+      "bank": "booth",
+      "length": 29322,
+      "offset": 5228951
+    },
+    "CFB050959": {
+      "bank": "booth",
+      "length": 41068,
+      "offset": 5258273
+    },
+    "CFB051778": {
+      "bank": "booth",
+      "length": 16522,
+      "offset": 5299341
+    },
+    "CFB051782": {
+      "bank": "booth",
+      "length": 15483,
+      "offset": 5315863
+    },
+    "CFB051783": {
+      "bank": "booth",
+      "length": 14304,
+      "offset": 5331346
+    },
+    "CFB051784": {
+      "bank": "booth",
+      "length": 14373,
+      "offset": 5345650
+    },
+    "CFB051785": {
+      "bank": "booth",
+      "length": 15174,
+      "offset": 5360023
+    },
+    "CFB051787": {
+      "bank": "booth",
+      "length": 15147,
+      "offset": 5375197
+    },
+    "CFB054138": {
+      "bank": "booth",
+      "length": 8928,
+      "offset": 5390344
+    },
+    "CFB054139": {
+      "bank": "booth",
+      "length": 12651,
+      "offset": 5399272
+    },
+    "CFB058121": {
+      "bank": "booth",
+      "length": 7558,
+      "offset": 5411923
+    },
+    "CFB058124": {
+      "bank": "booth",
+      "length": 9752,
+      "offset": 5419481
+    },
+    "CFB058128": {
+      "bank": "booth",
+      "length": 10359,
+      "offset": 5429233
+    },
+    "CFB059061": {
+      "bank": "booth",
+      "length": 15186,
+      "offset": 5439592
+    },
+    "CFB059067": {
+      "bank": "booth",
+      "length": 20197,
+      "offset": 5454778
+    },
+    "CFB059119": {
+      "bank": "booth",
+      "length": 10352,
+      "offset": 5474975
+    },
+    "CFB059121": {
+      "bank": "booth",
+      "length": 8134,
+      "offset": 5485327
+    },
+    "CFB059122": {
+      "bank": "booth",
+      "length": 6987,
+      "offset": 5493461
+    },
+    "CFB059123": {
+      "bank": "booth",
+      "length": 9325,
+      "offset": 5500448
+    },
+    "CFB059124": {
+      "bank": "booth",
+      "length": 11569,
+      "offset": 5509773
+    },
+    "CFB059703": {
+      "bank": "booth",
+      "length": 12578,
+      "offset": 5521342
+    },
+    "CFB059704": {
+      "bank": "booth",
+      "length": 13308,
+      "offset": 5533920
+    },
+    "CFB059705": {
+      "bank": "booth",
+      "length": 12341,
+      "offset": 5547228
+    },
+    "CFB059706": {
+      "bank": "booth",
+      "length": 11954,
+      "offset": 5559569
+    },
+    "CFB060753": {
+      "bank": "booth",
+      "length": 17148,
+      "offset": 5571523
+    },
+    "CFB060754": {
+      "bank": "booth",
+      "length": 19488,
+      "offset": 5588671
+    },
+    "CFB060755": {
+      "bank": "booth",
+      "length": 21050,
+      "offset": 5608159
+    },
+    "CFB060756": {
+      "bank": "booth",
+      "length": 22310,
+      "offset": 5629209
+    },
+    "CFB060757": {
+      "bank": "booth",
+      "length": 18571,
+      "offset": 5651519
+    },
+    "CFB060758": {
+      "bank": "booth",
+      "length": 17721,
+      "offset": 5670090
+    },
+    "CFB060761": {
+      "bank": "booth",
+      "length": 19619,
+      "offset": 5687811
+    },
+    "CFB060766": {
+      "bank": "booth",
+      "length": 23714,
+      "offset": 5707430
+    },
+    "CFB060768": {
+      "bank": "booth",
+      "length": 15118,
+      "offset": 5731144
+    },
+    "CFB060769": {
+      "bank": "booth",
+      "length": 18580,
+      "offset": 5746262
+    },
+    "CFB060772": {
+      "bank": "booth",
+      "length": 21028,
+      "offset": 5764842
+    },
+    "CFB060876": {
+      "bank": "booth",
+      "length": 22590,
+      "offset": 5785870
+    },
+    "CFB062643": {
+      "bank": "booth",
+      "length": 18007,
+      "offset": 5808460
+    },
+    "CFB062647": {
+      "bank": "booth",
+      "length": 18923,
+      "offset": 5826467
+    },
+    "CFB062655": {
+      "bank": "booth",
+      "length": 15767,
+      "offset": 5845390
+    },
+    "CFB064442": {
+      "bank": "booth",
+      "length": 26150,
+      "offset": 5861157
+    },
+    "CFB064444": {
+      "bank": "booth",
+      "length": 26905,
+      "offset": 5887307
+    },
+    "CFB068808": {
+      "bank": "booth",
+      "length": 8218,
+      "offset": 5914212
+    },
+    "CFB069661": {
+      "bank": "booth",
+      "length": 21016,
+      "offset": 5922430
+    },
+    "CFB069666": {
+      "bank": "booth",
+      "length": 22944,
+      "offset": 5943446
+    },
+    "CFB070499": {
+      "bank": "booth",
+      "length": 21145,
+      "offset": 5966390
+    },
+    "CFB073361": {
+      "bank": "booth",
+      "length": 16719,
+      "offset": 5987535
+    },
+    "CFB073362": {
+      "bank": "booth",
+      "length": 13255,
+      "offset": 6004254
+    },
+    "CFB073364": {
+      "bank": "booth",
+      "length": 15105,
+      "offset": 6017509
+    },
+    "CFB073366": {
+      "bank": "booth",
+      "length": 15287,
+      "offset": 6032614
+    },
+    "CFB073370": {
+      "bank": "booth",
+      "length": 18219,
+      "offset": 6047901
+    },
+    "CFB073374": {
+      "bank": "booth",
+      "length": 17249,
+      "offset": 6066120
+    },
+    "CFB073379": {
+      "bank": "booth",
+      "length": 12075,
+      "offset": 6083369
+    },
+    "CFB073382": {
+      "bank": "booth",
+      "length": 13475,
+      "offset": 6095444
+    },
+    "CFB073384": {
+      "bank": "booth",
+      "length": 12651,
+      "offset": 6108919
+    },
+    "CFB073386": {
+      "bank": "booth",
+      "length": 14936,
+      "offset": 6121570
+    },
+    "CFB073390": {
+      "bank": "booth",
+      "length": 16112,
+      "offset": 6136506
+    },
+    "CFB073395": {
+      "bank": "booth",
+      "length": 18262,
+      "offset": 6152618
+    },
+    "CFB073398": {
+      "bank": "booth",
+      "length": 15285,
+      "offset": 6170880
+    },
+    "CFB073404": {
+      "bank": "booth",
+      "length": 14664,
+      "offset": 6186165
+    },
+    "CFB073406": {
+      "bank": "booth",
+      "length": 14489,
+      "offset": 6200829
+    },
+    "CFB073409": {
+      "bank": "booth",
+      "length": 17845,
+      "offset": 6215318
+    },
+    "CFB073414": {
+      "bank": "booth",
+      "length": 14945,
+      "offset": 6233163
+    },
+    "CFB073422": {
+      "bank": "booth",
+      "length": 11936,
+      "offset": 6248108
+    },
+    "CFB073425": {
+      "bank": "booth",
+      "length": 16523,
+      "offset": 6260044
+    },
+    "CFB073427": {
+      "bank": "booth",
+      "length": 16812,
+      "offset": 6276567
+    },
+    "CFB073438": {
+      "bank": "booth",
+      "length": 14037,
+      "offset": 6293379
+    },
+    "CFB073442": {
+      "bank": "booth",
+      "length": 15810,
+      "offset": 6307416
+    },
+    "CFB073445": {
+      "bank": "booth",
+      "length": 16296,
+      "offset": 6323226
+    },
+    "CFB073450": {
+      "bank": "booth",
+      "length": 15533,
+      "offset": 6339522
+    },
+    "CFB073453": {
+      "bank": "booth",
+      "length": 13855,
+      "offset": 6355055
+    },
+    "CFB073457": {
+      "bank": "booth",
+      "length": 14406,
+      "offset": 6368910
+    },
+    "CFB073463": {
+      "bank": "booth",
+      "length": 15897,
+      "offset": 6383316
+    },
+    "CFB073467": {
+      "bank": "booth",
+      "length": 14858,
+      "offset": 6399213
+    },
+    "CFB073472": {
+      "bank": "booth",
+      "length": 14729,
+      "offset": 6414071
+    },
+    "CFB073473": {
+      "bank": "booth",
+      "length": 15791,
+      "offset": 6428800
+    },
+    "CFB073475": {
+      "bank": "booth",
+      "length": 13131,
+      "offset": 6444591
+    },
+    "CFB073478": {
+      "bank": "booth",
+      "length": 15232,
+      "offset": 6457722
+    },
+    "CFB073483": {
+      "bank": "booth",
+      "length": 14998,
+      "offset": 6472954
+    },
+    "CFB073487": {
+      "bank": "booth",
+      "length": 17516,
+      "offset": 6487952
+    },
+    "CFB073491": {
+      "bank": "booth",
+      "length": 14556,
+      "offset": 6505468
+    },
+    "CFB073493": {
+      "bank": "booth",
+      "length": 13997,
+      "offset": 6520024
+    },
+    "CFB073496": {
+      "bank": "booth",
+      "length": 13869,
+      "offset": 6534021
+    },
+    "CFB073499": {
+      "bank": "booth",
+      "length": 14440,
+      "offset": 6547890
+    },
+    "CFB073503": {
+      "bank": "booth",
+      "length": 18802,
+      "offset": 6562330
+    },
+    "CFB073507": {
+      "bank": "booth",
+      "length": 14809,
+      "offset": 6581132
+    },
+    "CFB073510": {
+      "bank": "booth",
+      "length": 15935,
+      "offset": 6595941
+    },
+    "CFB073512": {
+      "bank": "booth",
+      "length": 17746,
+      "offset": 6611876
+    },
+    "CFB073513": {
+      "bank": "booth",
+      "length": 18525,
+      "offset": 6629622
+    },
+    "CFB073515": {
+      "bank": "booth",
+      "length": 12827,
+      "offset": 6648147
+    },
+    "CFB073518": {
+      "bank": "booth",
+      "length": 13128,
+      "offset": 6660974
+    },
+    "CFB073521": {
+      "bank": "booth",
+      "length": 17885,
+      "offset": 6674102
+    },
+    "CFB073524": {
+      "bank": "booth",
+      "length": 15579,
+      "offset": 6691987
+    },
+    "CFB073528": {
+      "bank": "booth",
+      "length": 15111,
+      "offset": 6707566
+    },
+    "CFB073531": {
+      "bank": "booth",
+      "length": 18010,
+      "offset": 6722677
+    },
+    "CFB073534": {
+      "bank": "booth",
+      "length": 17176,
+      "offset": 6740687
+    },
+    "CFB073538": {
+      "bank": "booth",
+      "length": 15937,
+      "offset": 6757863
+    },
+    "CFB073543": {
+      "bank": "booth",
+      "length": 16221,
+      "offset": 6773800
+    },
+    "CFB073550": {
+      "bank": "booth",
+      "length": 15511,
+      "offset": 6790021
+    },
+    "CFB073555": {
+      "bank": "booth",
+      "length": 15385,
+      "offset": 6805532
+    },
+    "CFB073559": {
+      "bank": "booth",
+      "length": 17897,
+      "offset": 6820917
+    },
+    "CFB073561": {
+      "bank": "booth",
+      "length": 16457,
+      "offset": 6838814
+    },
+    "CFB073563": {
+      "bank": "booth",
+      "length": 12780,
+      "offset": 6855271
+    },
+    "CFB073565": {
+      "bank": "booth",
+      "length": 15115,
+      "offset": 6868051
+    },
+    "CFB073569": {
+      "bank": "booth",
+      "length": 14354,
+      "offset": 6883166
+    },
+    "CFB073570": {
+      "bank": "booth",
+      "length": 18334,
+      "offset": 6897520
+    },
+    "CFB073574": {
+      "bank": "booth",
+      "length": 14637,
+      "offset": 6915854
+    },
+    "CFB073577": {
+      "bank": "booth",
+      "length": 15793,
+      "offset": 6930491
+    },
+    "CFB073579": {
+      "bank": "booth",
+      "length": 18492,
+      "offset": 6946284
+    },
+    "CFB073581": {
+      "bank": "booth",
+      "length": 17006,
+      "offset": 6964776
+    },
+    "CFB073583": {
+      "bank": "booth",
+      "length": 15892,
+      "offset": 6981782
+    },
+    "CFB073585": {
+      "bank": "booth",
+      "length": 16349,
+      "offset": 6997674
+    },
+    "CFB073588": {
+      "bank": "booth",
+      "length": 17223,
+      "offset": 7014023
+    },
+    "CFB073592": {
+      "bank": "booth",
+      "length": 16395,
+      "offset": 7031246
+    },
+    "CFB073596": {
+      "bank": "booth",
+      "length": 17020,
+      "offset": 7047641
+    },
+    "CFB073597": {
+      "bank": "booth",
+      "length": 16048,
+      "offset": 7064661
+    },
+    "CFB073598": {
+      "bank": "booth",
+      "length": 15883,
+      "offset": 7080709
+    },
+    "CFB073600": {
+      "bank": "booth",
+      "length": 13688,
+      "offset": 7096592
+    },
+    "CFB073605": {
+      "bank": "booth",
+      "length": 13894,
+      "offset": 7110280
+    },
+    "CFB073608": {
+      "bank": "booth",
+      "length": 15509,
+      "offset": 7124174
+    },
+    "CFB073610": {
+      "bank": "booth",
+      "length": 21129,
+      "offset": 7139683
+    },
+    "CFB073611": {
+      "bank": "booth",
+      "length": 17866,
+      "offset": 7160812
+    },
+    "CFB073613": {
+      "bank": "booth",
+      "length": 17048,
+      "offset": 7178678
+    },
+    "CFB073618": {
+      "bank": "booth",
+      "length": 14744,
+      "offset": 7195726
+    },
+    "CFB073623": {
+      "bank": "booth",
+      "length": 15951,
+      "offset": 7210470
+    },
+    "CFB073624": {
+      "bank": "booth",
+      "length": 14626,
+      "offset": 7226421
+    },
+    "CFB073625": {
+      "bank": "booth",
+      "length": 16392,
+      "offset": 7241047
+    },
+    "CFB073626": {
+      "bank": "booth",
+      "length": 13879,
+      "offset": 7257439
+    },
+    "CFB073628": {
+      "bank": "booth",
+      "length": 17403,
+      "offset": 7271318
+    },
+    "CFB073632": {
+      "bank": "booth",
+      "length": 14450,
+      "offset": 7288721
+    },
+    "CFB073637": {
+      "bank": "booth",
+      "length": 16083,
+      "offset": 7303171
+    },
+    "CFB073639": {
+      "bank": "booth",
+      "length": 17601,
+      "offset": 7319254
+    },
+    "CFB073648": {
+      "bank": "booth",
+      "length": 17999,
+      "offset": 7336855
+    },
+    "CFB073651": {
+      "bank": "booth",
+      "length": 17712,
+      "offset": 7354854
+    },
+    "CFB073654": {
+      "bank": "booth",
+      "length": 15295,
+      "offset": 7372566
+    },
+    "CFB073662": {
+      "bank": "booth",
+      "length": 18316,
+      "offset": 7387861
+    },
+    "CFB074217": {
+      "bank": "booth",
+      "length": 18451,
+      "offset": 7406177
+    },
+    "CFB074218": {
+      "bank": "booth",
+      "length": 17199,
+      "offset": 7424628
+    },
+    "CFB074221": {
+      "bank": "booth",
+      "length": 13413,
+      "offset": 7441827
+    },
+    "CFB074222": {
+      "bank": "booth",
+      "length": 14921,
+      "offset": 7455240
+    },
+    "CFB076756": {
+      "bank": "booth",
+      "length": 10177,
+      "offset": 7470161
+    },
+    "CFB077391": {
+      "bank": "booth",
+      "length": 23852,
+      "offset": 7480338
+    },
+    "CFB079655": {
+      "bank": "booth",
+      "length": 10905,
+      "offset": 7504190
+    },
+    "CFB079663": {
+      "bank": "booth",
+      "length": 9249,
+      "offset": 7515095
+    },
+    "CFB079673": {
+      "bank": "booth",
+      "length": 5079,
+      "offset": 7524344
+    },
+    "CFB084475": {
+      "bank": "booth",
+      "length": 9514,
+      "offset": 7529423
+    },
+    "CFB084476": {
+      "bank": "booth",
+      "length": 9495,
+      "offset": 7538937
+    },
+    "CFB084478": {
+      "bank": "booth",
+      "length": 10215,
+      "offset": 7548432
+    },
+    "CFB084479": {
+      "bank": "booth",
+      "length": 10036,
+      "offset": 7558647
+    },
+    "CFB087292": {
+      "bank": "booth",
+      "length": 25933,
+      "offset": 7568683
+    },
+    "CFB089624": {
+      "bank": "booth",
+      "length": 15281,
+      "offset": 7594616
+    },
+    "CFB089625": {
+      "bank": "booth",
+      "length": 17543,
+      "offset": 7609897
+    },
+    "CFB089628": {
+      "bank": "booth",
+      "length": 17885,
+      "offset": 7627440
+    },
+    "CFB089629": {
+      "bank": "booth",
+      "length": 18761,
+      "offset": 7645325
+    },
+    "CFB091486": {
+      "bank": "booth",
+      "length": 12285,
+      "offset": 7664086
+    },
+    "CFB091488": {
+      "bank": "booth",
+      "length": 18484,
+      "offset": 7676371
+    },
+    "CFB094084": {
+      "bank": "booth",
+      "length": 15153,
+      "offset": 7694855
+    },
+    "CFB094667": {
+      "bank": "booth",
+      "length": 8751,
+      "offset": 7710008
+    },
+    "CFB094671": {
+      "bank": "booth",
+      "length": 15290,
+      "offset": 7718759
+    },
+    "CFB094675": {
+      "bank": "booth",
+      "length": 14912,
+      "offset": 7734049
+    },
+    "CFB094676": {
+      "bank": "booth",
+      "length": 7485,
+      "offset": 7748961
+    },
+    "CFB094678": {
+      "bank": "booth",
+      "length": 7576,
+      "offset": 7756446
+    },
+    "CFB094679": {
+      "bank": "booth",
+      "length": 7595,
+      "offset": 7764022
+    },
+    "CFB097040": {
+      "bank": "booth",
+      "length": 9627,
+      "offset": 7771617
+    },
+    "CFB097119": {
+      "bank": "booth",
+      "length": 20947,
+      "offset": 7781244
+    },
+    "CFB097121": {
+      "bank": "booth",
+      "length": 21312,
+      "offset": 7802191
+    },
+    "CFB098157": {
+      "bank": "booth",
+      "length": 18102,
+      "offset": 7823503
+    },
+    "CFB098159": {
+      "bank": "booth",
+      "length": 16543,
+      "offset": 7841605
+    },
+    "CFB098160": {
+      "bank": "booth",
+      "length": 15495,
+      "offset": 7858148
+    },
+    "CFB098165": {
+      "bank": "booth",
+      "length": 15644,
+      "offset": 7873643
+    },
+    "CFB098169": {
+      "bank": "booth",
+      "length": 16181,
+      "offset": 7889287
+    },
+    "CFB098176": {
+      "bank": "booth",
+      "length": 16191,
+      "offset": 7905468
+    },
+    "CFB098187": {
+      "bank": "booth",
+      "length": 18240,
+      "offset": 7921659
+    },
+    "CFB098191": {
+      "bank": "booth",
+      "length": 19628,
+      "offset": 7939899
+    },
+    "CFB098196": {
+      "bank": "booth",
+      "length": 13159,
+      "offset": 7959527
+    },
+    "CFB098200": {
+      "bank": "booth",
+      "length": 15788,
+      "offset": 7972686
+    },
+    "CFB098202": {
+      "bank": "booth",
+      "length": 15368,
+      "offset": 7988474
+    },
+    "CFB098206": {
+      "bank": "booth",
+      "length": 16655,
+      "offset": 8003842
+    },
+    "CFB098212": {
+      "bank": "booth",
+      "length": 13395,
+      "offset": 8020497
+    },
+    "CFB098213": {
+      "bank": "booth",
+      "length": 13744,
+      "offset": 8033892
+    },
+    "CFB098214": {
+      "bank": "booth",
+      "length": 13880,
+      "offset": 8047636
+    },
+    "CFB098216": {
+      "bank": "booth",
+      "length": 13684,
+      "offset": 8061516
+    },
+    "CFB098220": {
+      "bank": "booth",
+      "length": 16145,
+      "offset": 8075200
+    },
+    "CFB098224": {
+      "bank": "booth",
+      "length": 17222,
+      "offset": 8091345
+    },
+    "CFB098228": {
+      "bank": "booth",
+      "length": 16738,
+      "offset": 8108567
+    },
+    "CFB098229": {
+      "bank": "booth",
+      "length": 13375,
+      "offset": 8125305
+    },
+    "CFB098237": {
+      "bank": "booth",
+      "length": 18974,
+      "offset": 8138680
+    },
+    "CFB098239": {
+      "bank": "booth",
+      "length": 16686,
+      "offset": 8157654
+    },
+    "CFB098249": {
+      "bank": "booth",
+      "length": 18610,
+      "offset": 8174340
+    },
+    "CFB098255": {
+      "bank": "booth",
+      "length": 18435,
+      "offset": 8192950
+    },
+    "CFB098257": {
+      "bank": "booth",
+      "length": 16665,
+      "offset": 8211385
+    },
+    "CFB098266": {
+      "bank": "booth",
+      "length": 14054,
+      "offset": 8228050
+    },
+    "CFB098276": {
+      "bank": "booth",
+      "length": 17189,
+      "offset": 8242104
+    },
+    "CFB098290": {
+      "bank": "booth",
+      "length": 17390,
+      "offset": 8259293
+    },
+    "CFB098292": {
+      "bank": "booth",
+      "length": 13217,
+      "offset": 8276683
+    },
+    "CFB098296": {
+      "bank": "booth",
+      "length": 14701,
+      "offset": 8289900
+    },
+    "CFB098300": {
+      "bank": "booth",
+      "length": 18059,
+      "offset": 8304601
+    },
+    "CFB098302": {
+      "bank": "booth",
+      "length": 17193,
+      "offset": 8322660
+    },
+    "CFB098304": {
+      "bank": "booth",
+      "length": 14764,
+      "offset": 8339853
+    },
+    "CFB098305": {
+      "bank": "booth",
+      "length": 13576,
+      "offset": 8354617
+    },
+    "CFB098307": {
+      "bank": "booth",
+      "length": 13016,
+      "offset": 8368193
+    },
+    "CFB098308": {
+      "bank": "booth",
+      "length": 18030,
+      "offset": 8381209
+    },
+    "CFB098317": {
+      "bank": "booth",
+      "length": 17207,
+      "offset": 8399239
+    },
+    "CFB098318": {
+      "bank": "booth",
+      "length": 17227,
+      "offset": 8416446
+    },
+    "CFB098559": {
+      "bank": "booth",
+      "length": 7011,
+      "offset": 8433673
+    },
+    "CFB098572": {
+      "bank": "booth",
+      "length": 5480,
+      "offset": 8440684
+    },
+    "CFB098575": {
+      "bank": "booth",
+      "length": 9437,
+      "offset": 8446164
+    },
+    "CFB098886": {
+      "bank": "booth",
+      "length": 11795,
+      "offset": 8455601
+    },
+    "CFB100906": {
+      "bank": "booth",
+      "length": 21894,
+      "offset": 8467396
+    }
+  }
+}

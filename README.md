@@ -72,6 +72,14 @@ In **Extras**, hold **Export Debug Log** for just over half a second, then choos
 | QB Kneel or Kick Kneel | Flick forward before reaching the line or leaving your own end zone. |
 | Incomplete or Quarter Card | Watch the ball bounce after the whistle, or tap near the edge to dismiss the card. |
 
+### Music and College Exhibition audio
+
+Use the speaker button on Home, Play or Extras to mute or resume sound. The title has its own loop. The 57-track menu playlist keeps playing as you change tabs and select teams.
+
+Play a **College Exhibition** to hear live calls, school touchdown music, on-field effects and crowd swells. School-specific calls and bands cover all 138 FBS teams. Other schools get general calls. The new field sounds stay out of NFL, high school, Dynasty, Career, practice and full-game simulations.
+
+See the [audio guide](AudioArchive) to search the full recording index or rebuild the offline selection.
+
 ### Stadium Pulse
 
 The home crowd gets louder on visiting third and fourth downs, after a sack and during a visiting field goal. **CROWD** appears above 60. **LOUD** marks a pressure situation before the snap. The meter can stay visible as the roar subsides because the game remembers how loud it was at the snap. An experienced quarterback can soften the effects on accuracy and catching. Crowd pressure can also speed up the kick meter.
