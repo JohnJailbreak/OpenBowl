@@ -1,5 +1,14 @@
 # Heisman 27 release notes
 
+## 0.21.0
+
+### Menu music and College Exhibition sound
+
+- Tap to start for a shuffled playlist of 57 songs. Music continues between menu tabs. The speaker button remembers your sound setting.
+- Play a College Exhibition to hear the announcer react to catches, interceptions, sacks, turnovers and kicks. Crowd noise builds with Stadium Pulse.
+- Score with any of the 138 FBS teams to hear a school touchdown call and a short band performance. Other schools use a general call.
+- All playback works offline. The new field recordings are limited to College Exhibition.
+
 ## 0.20.0
 
 ### Pick an NFL conference or a practice build

@@ -41,7 +41,7 @@ For the newer Florida–Florida State comparison, use RBC part 1 at 23–28 s fo
 | Matches | Exhibition, same-device alternating offense, CPU simulation, possessions, fractional spots, Stop Clock on offense and defense, four quarters, overtime, kick flight, 22-player punts and hash-aware field goals with a live rush while aiming, skippable kickoff commentary, live kickoff returns, pick-sixes, defensive conversions, replay, box scores and play log | Tune drive timing, clock stops, timeouts, CPU field goals, blocking, punt return lanes and onside kicks. Live kickoff returns use simplified blockers. Opposing kickoff returns use the simulated path. |
 | Dynasty | Five slots, weekly play and simulation, development, GPA, eligibility, facilities, staff, recruiting hours and visits, transfer rounds, standings, postseason and job changes | Dynamic schedules, FCS/D2 crossovers, conference championships, bowl assignments, awards, coach contracts, transfer competition and recruiting AI need more work. |
 | QB Career | Five slots, ten senior games, weighted grades, scouting interest, three visits, offers and Signing Day | The native demo ends at commitment. Other positions, full customization and college progression are absent. The supplied archive describes college progression as debug-only. |
-| Presentation | UIKit menus, full-width SpriteKit field, ABC, ESPN and CW college score graphics, CBS, ESPN and FOX pro layouts, 32 original NFL home fields, the neutral Super Bowl, 427 college home designs, bowl and rivalry art, animated sideline staff and chain markers, Stadium Pulse, bitmap Exhibition options, shadowed commentary, rain and snow layers, contact and recovery poses, an in-field pause menu, optional camera zoom, three replay modes and selected bundled sounds | Compare framing, colors and labels on a physical iPhone. Check lighting, camera motion, special-event fields, crowd animations and scorer timing. Rain lacks ground splashes. Team badges and stat icons are approximate. |
+| Presentation | UIKit menus, full-width SpriteKit field, ABC, ESPN and CW college score graphics, CBS, ESPN and FOX pro layouts, 32 original NFL home fields, the neutral Super Bowl, 427 college home designs, bowl and rivalry art, animated sideline staff and chain markers, Stadium Pulse, bitmap Exhibition options, shadowed commentary, rain and snow layers, contact and recovery poses, an in-field pause menu, optional camera zoom, three replay modes and a 57-song menu playlist with live College Exhibition audio | Compare framing, colors and labels on a physical iPhone. Check lighting, camera motion, special-event fields, crowd animations and scorer timing. Rain lacks ground splashes. Team badges and stat icons are approximate. |
 
 ## JavaScript to Swift map
 
@@ -102,6 +102,7 @@ Names below refer to the supplied GameMaker build and its mod scripts. These are
 | `career-start.js`, `career-senior.js`, `career-recruit.js`, `career-core.js` | `Program.seniorGame`, `grade`, `visit`, `checkOffers`, `Desk.offers` | Senior-year loop with increasing grade weights and 60/92 interest thresholds. School discovery, visit bonuses and player progression are simplified. |
 | `html5game/v2`, `logos`, font, launcher icon and GameMaker atlases | [CollegeData.swift](Sources/CollegeData.swift), [SchoolData.swift](Sources/SchoolData.swift), [FieldArt.swift](Sources/FieldArt.swift) | The Pack tables use base64 over raw DEFLATE. Decode the tab-separated UTF-8 rows with `Campus.rows`. College IDs start at 32. `Campus.uniforms` unpacks the alternate uniform table in College.swift. High school IDs add 10,000. Each college mark is a 32 × 32 cell in a 20-column atlas. |
 | `snd_*.ogg` | [GameAudio.swift](Sources/GameAudio.swift) · `Audio` | Selected original clips converted to mono AAC for AVFoundation. Home has a persistent sound toggle. |
+| Supplied recording index, archive team labels and band selections | [CollegeAudio.swift](Sources/CollegeAudio.swift), `Audio`, `Desk.matchAudio`, `FieldScene.update`, `Desk.watchPlay`, `Desk.stepKick` | Title and menu playback, stadium loops, single announcer, ball and contact cues, scoring bands. See [selection.json](AudioArchive/selection.json) for clip IDs. |
 
 ### Tracing a throw
 
@@ -146,6 +147,12 @@ The serial writer rotates three 512 KiB files in Application Support/Diagnostics
 The gameplay checks also run scripted Texas–Florida State and Denver–Pittsburgh exhibitions with four one-minute quarters, repeated snaps, both control paths and automated special teams. They check completion and state invariants. Scores vary. Overtime is deliberately settled with kicks.
 
 ## Session log
+
+### December 20, 2026 · Heisman 27 0.21.0 · Menu music and College Exhibition
+
+- Added a title loop, shuffled menu music and a separate field mix for interactive College Exhibition. The existing sound preference applies to both. Field cues follow live transitions and stop on pause or exit. Replays do not dispatch a second set of calls.
+- Mapped touchdown calls and six-second band excerpts for all 138 FBS teams. The opening kick has 46 school matches. Unknown schools use general calls. The [audio guide](AudioArchive) explains the archive boundary and the build process.
+- Checked the 19 ZIPs, 106,967 indexed paths, and the decoded signal and bank offsets of all 748 selected recordings locally. Added simulator checks for AVFoundation decoding, the playlist, school coverage, scope, mute, pause and restart. The iOS build and simulator run are pending. Check timing, music level and crowd balance on a physical phone, especially on back-to-back plays.
 
 ### December 19, 2026 · Heisman 27 0.20.0 · Credits, NFL selection and practice builds · build 80.1 · bundle 22
 

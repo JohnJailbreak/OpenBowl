@@ -23,6 +23,7 @@ extension Desk {
         guard [0,1,3].contains(tab) else { return }
         linked = false
         drill = false
+        Audio.shared.college.enter(.menu)
         activeTab = tab
         let save = slots[current]?.program
         let base = save?.team.color ?? MenuCanvas.navy

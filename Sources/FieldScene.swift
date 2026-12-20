@@ -645,9 +645,21 @@ final class FieldScene: SKScene, ObservableObject {
             }
             return
         }
-        if contest && preSnap { preSnap = false }
+        let snapped = contest && preSnap
+        if snapped {
+            preSnap = false
+            if !model.returning { Audio.shared.college.snap() }
+        }
+        let oldCarrier = model.carrier, wasLoose = model.phase == .loose
         let wasPicked = model.interceptor != nil
         model.advance(dt * timeScale)
+        if contest && Audio.shared.college.live {
+            if (!wasPicked && model.interceptor != nil) ||
+                ((snapped || oldCarrier == nil) && model.carrier != nil) {
+                Audio.shared.college.possession(model)
+            }
+            if !wasLoose && model.phase == .loose { Audio.shared.college.looseBall() }
+        }
         traceState()
         if model.diveLaunch != lastLunge {
             lastLunge = model.diveLaunch

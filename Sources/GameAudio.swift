@@ -4,19 +4,29 @@ import AVFoundation
 // from Vorbis to mono AAC so playback needs no web view or third-party codec.
 final class Audio {
     static let shared = Audio()
+    let college = CollegeAudio()
+    private var active = true
     private var playing = [String:AVAudioPlayer]()
     var enabled: Bool {
         get { !UserDefaults.standard.bool(forKey:"muted") }
         set {
             UserDefaults.standard.set(!newValue,forKey:"muted")
+            college.setAudible(newValue && active)
             if !newValue { for player in playing.values { player.stop() } }
         }
     }
+    func setActive(_ on: Bool) {
+        active = on
+        college.setAudible(on && enabled)
+    }
     private init() {
         try? AVAudioSession.sharedInstance().setCategory(.ambient,mode:.default,options:[.mixWithOthers])
+        college.setAudible(enabled)
     }
     func cue(_ key: String,_ volume: Float = 0.5,loop: Bool = false,rate: Float = 1) {
         guard enabled else { return }
+        if college.live && (key == "kick" || key == "throw" || key == "bounce"),
+           college.effect(key,volume*0.72) { return }
         let source = key == "lunge" ? "throw":(key == "roar" ? "audience_fg":key)
         if playing[key] == nil, let raw = Self.samples[source],
            let data = Data(base64Encoded:raw,options:.ignoreUnknownCharacters) {
@@ -32,26 +42,30 @@ final class Audio {
         sound.play()
     }
     func stadium(_ on: Bool) {
+        college.setField(on)
         if on {
-            playing["co_brass1"]?.stop()
+            if college.hasBed { playing["audience_idle"]?.pause(); return }
             cue("audience_idle",0.14,loop:true)
         } else {
             playing["audience_idle"]?.pause()
             silencePulse()
+            for key in ["audience_fg","audience_dis"] { playing[key]?.stop() }
         }
     }
     private var beat = 0, nextBeat = 0.0, whistleAt = 0.0, lastHit = -1.0
     private var bed = -1.0, drive = -1.0
 
-    func impact() {
+    func impact(big: Bool = false) {
         let now = ProcessInfo.processInfo.systemUptime
         guard now-lastHit >= 0.05 else { return }
         lastHit = now
+        if college.effect(big ? "bigHit":"hit",big ? 0.31:0.39) { return }
         cue("tackle",0.76,rate:.random(in:0.8...1.2))
         cue("oof"+String(Int.random(in:1...3)),0.64,rate:.random(in:0.8...1.2))
     }
     func silencePulse() {
         for key in ["roar","rumble","stomp","clap","whistle"] { playing[key]?.stop() }
+        college.endPressure()
         beat = 0; nextBeat = 0; drive = -1; bed = -1
     }
     // Rendered hit samples use the crowd mixer's 28 stomp and 40 clap
@@ -60,6 +74,7 @@ final class Audio {
         guard enabled else { return }
         if bed != pulse.bed {
             bed = pulse.bed
+            college.ambience(bed)
             playing["audience_idle"]?.setVolume(Float(bed),fadeDuration:0.4)
         }
         if pulse.cheer > 0 {
@@ -70,14 +85,16 @@ final class Audio {
         if abs(v-drive) > 0.015 || (drive > 0 && v == 0) {
             drive = v
             if v > 0.02 {
-                cue("roar",0,loop:true,rate:0.93)
+                if !college.live { cue("roar",0,loop:true,rate:0.93) }
                 cue("rumble",0,loop:true)
             }
+            college.pressure(v)
             playing["roar"]?.setVolume(Float(0.95*v),fadeDuration:0.25)
             playing["rumble"]?.setVolume(Float(0.9*min(1,v*1.2)),fadeDuration:0.4)
             if v == 0 {
                 DispatchQueue.main.asyncAfter(deadline:.now()+0.45) { [weak self] in
                     guard let self, self.drive == 0 else { return }
+                    self.college.endPressure()
                     self.playing["roar"]?.stop(); self.playing["rumble"]?.stop()
                 }
             }

@@ -204,6 +204,7 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
         #endif
     }
     @objc func resign() {
+        Audio.shared.setActive(false)
         GameDiagnostics.shared.event("APP","resign playing=\(playing) inGame=\(inGame)")
         if playing && !scene.endPlay { pausePage() }
     }
@@ -212,6 +213,7 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
         GameDiagnostics.shared.flush()
     }
     @objc private func activated() {
+        Audio.shared.setActive(true)
         GameDiagnostics.shared.event("APP","active")
         recordEnvironment()
     }
@@ -385,6 +387,7 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
         }
     }
     func titlePage() {
+        Audio.shared.college.enter(.title)
         screen()
         func spaced(_ label: UILabel,_ kern: CGFloat) {
             label.attributedText = NSAttributedString(string:label.text ?? "",attributes:[.kern:kern])
@@ -407,7 +410,7 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
             title.layer.add(flash,forKey:"start")
         }
         let start = UIButton(frame:box(0,0,480,193)); start.accessibilityLabel = "Tap to start"
-        start.addAction(UIAction { _ in Audio.shared.cue("co_brass1",0.23); self.home() },for:.touchUpInside); board.addSubview(start)
+        start.addAction(UIAction { _ in self.home() },for:.touchUpInside); board.addSubview(start)
         for (i,s) in ["KO-FI","DISCORD","GET THE APP"].enumerated() {
             key(s,box(54+CGFloat(i)*130,198,112,26),[0xc94f4c,0x4752c4,0xb59e65][i]) { self.community(i) }
         }

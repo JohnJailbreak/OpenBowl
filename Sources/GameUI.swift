@@ -420,6 +420,7 @@ extension Desk {
     // unsaved exhibition setup intact while browsing the build list.
     private func startPractice(_ build: PracticeBuild) {
         guard practiceSession == nil, !build.drills.isEmpty else { return }
+        Audio.shared.college.enter(.other)
         let setup = (match,teams,kits,humans,rosters,stadiumID,ballKind)
         let play = (concept,calls,coverage,disguise,defensive,passed,stopAtWhistle)
         practiceSession = (build,{ [weak self] in
@@ -616,6 +617,7 @@ extension Desk {
         }
     }
     func practice() {
+        Audio.shared.college.enter(.other)
         drill = true; linked = false
         let c = menuPage("PASSING PRACTICE") { self.home(1) }
         c.outline("SETUP",box(53,58,374,108))
@@ -639,7 +641,13 @@ extension Desk {
             }
         }
     }
+    private func matchAudio(sim: Bool) -> CollegeAudio.Scene {
+        guard !linked, exhibitionLeague == .college, practiceSession == nil, fieldTest == nil,
+              !sim, humans.contains(true) else { return .other }
+        return .exhibition
+    }
     func newGame(_ resume: Match? = nil,sim: Bool = false) {
+        Audio.shared.college.enter(matchAudio(sim:sim))
         drill = false; resumeMessage = nil
         match = resume ?? Match(minutes:prefs.minutes,receive:Int.random(in:0...1))
         let home = teams[stadiumID]
@@ -714,6 +722,9 @@ extension Desk {
     }
     func kickoffPage(halftime: Bool = false) {
         stagePage(1300)
+        if halftime || (match.quarter == 1 && match.clock == match.duration && match.score == [0,0]) {
+            Audio.shared.college.kickoff(kicking:teams[1-match.side],half:halftime)
+        }
         let receiving = humans[match.side]
         banner(halftime ? "End of 1st half":"GET READY!")
         let label = receiving ? "Receive":"Kick Off"
@@ -778,6 +789,7 @@ extension Desk {
             snap(returning:true)
             return
         }
+        if Audio.shared.college.live { Audio.shared.cue("kick",0.8) }
         let previous = match.quarter
         let last = kicker?.name.split(separator:" ").last.map(String.init)
         let school = Campus.team(teams[team])
@@ -959,6 +971,10 @@ extension Desk {
         GameDiagnostics.shared.event("LINEUP","side=\(side) edge=\(edge) coverage=\(pattern) disguise=\(disguise) " +
             "arm=\(ratings[1]) accuracy=\(ratings[0]) speed=\(pace) \(match.diagnosticState)")
         liveHUD()
+        if change && !returning && match.stage == .scrimmage && match.downs == 1 &&
+           match.distance == 10 && match.exactLine < 100 {
+            Audio.shared.college.firstAndTen()
+        }
     }
     // Compact 640 x 56 layout seen in the phone recording. Keep the
     // previous wide graphics package available for the other venues.
@@ -1346,6 +1362,7 @@ extension Desk {
         if !passed && scene.result.flight != nil {
             passed = true
             Audio.shared.cue("throw")
+            Audio.shared.college.pass()
         }
         if !scene.preSnap && !scene.result.returning && phaseButton != nil {
             snapBar?.removeFromSuperview(); phaseButton?.removeFromSuperview()
@@ -1375,10 +1392,11 @@ extension Desk {
                     presentPulse(pulse)
                 }
             }
-            if play.crowdDrop { Audio.shared.cue("bounce",0.7) }
+            Audio.shared.college.finish(play,match:match,teams:teams)
+            if play.crowdDrop && !Audio.shared.college.live { Audio.shared.cue("bounce",0.7) }
             if play.result == .touchdown || play.pickSix { Audio.shared.cue("audience_fg",0.62) }
             else if play.result == .breakup || play.result == .miss { Audio.shared.cue("audience_dis",0.32) }
-            else if play.tackler != nil || play.result == .sack || play.returnTackler != nil { Audio.shared.impact() }
+            else if play.tackler != nil || play.result == .sack || play.returnTackler != nil { Audio.shared.impact(big:play.result == .sack) }
             postPlay()
         }
     }
@@ -1643,7 +1661,13 @@ extension Desk {
                 GameDiagnostics.shared.event("KICK","tick=\(k.ticks) phase=\(k.phase) power=\(k.power) aim=\(k.aim) " +
                     "ball=\(k.ball.debugPair) pressure=\(k.crowdStrength) result=\(k.outcome.map { String(describing:$0) } ?? "-")")
             }
-            if old == .snap && k.phase == .flight { Audio.shared.cue("kick",0.8) }
+            if old == .snap && k.phase == .flight {
+                Audio.shared.cue("kick",0.8)
+                if k.punt { Audio.shared.college.punt(on:match.downs) }
+            }
+            if old == .flight && k.phase == .returning {
+                Audio.shared.college.effect("hands",0.5)
+            }
         }
         kickState = k; scene.specialFrame(k); layer.setNeedsDisplay()
         if !match.tryPlay && !match.ot && k.liveTicks > 0 {
@@ -1654,6 +1678,7 @@ extension Desk {
         if k.phase != .power { phaseButton?.removeFromSuperview(); phaseButton = nil }
         guard k.phase == .done else { return }
         timer?.invalidate(); timer = nil; layer.isUserInteractionEnabled = false
+        Audio.shared.college.finishKick(k,match:match,teams:teams)
         if !k.punt { Audio.shared.cue(k.outcome == .good ? "audience_fg":"audience_dis",0.55) }
         let side = match.side, quarter = match.quarter
         if k.outcome != .tackled || fieldTest != nil { resultStrip(k.resultText) }
@@ -1883,7 +1908,20 @@ extension Desk {
                 }
             }
             precondition(MenuInk.pair?.cgImage?.width == 177)
+            let sound = Audio.shared.college
+            precondition(sound.scene == .title)
+            sound.checkBundle()
+            precondition(self.matchAudio(sim:false) == .exhibition && self.matchAudio(sim:true) == .other)
+            self.linked = true
+            precondition(self.matchAudio(sim:false) == .other)
+            self.linked = false
+            for league in [ExhibitionLeague.nfl, .highSchool] {
+                self.exhibitionLeague = league
+                precondition(self.matchAudio(sim:false) == .other)
+            }
+            self.exhibitionLeague = .college
             grab("01-title"); tap("Tap to start"); grab("02-home")
+            precondition(sound.scene == .menu && !sound.live)
             captureMenu("130-home")
             checkMenuButton("ONLINE",box(328,9,70,22),false)
             checkMenuButton("Online head to head unavailable",box(250,140,104,84),false)
@@ -1930,6 +1968,7 @@ extension Desk {
             checkMenuButton("Export Debug Log",box(14,140,222,84),true)
             self.openFieldTests()
             tap("BUILD 75.1")
+            precondition(sound.scene == .other && self.matchAudio(sim:false) == .other)
             grab("110-practice")
             captureMenu("143-drills")
             let choices = self.board.subviews.compactMap { $0 as? UIButton }
@@ -2617,12 +2656,14 @@ extension Desk {
                 self.exhibition(true); self.prefs.weather = 2; self.prefs.replay = true
                 self.prefs.dynamicReplay = false; self.prefs.cameraZoom = false
                 self.newGame(Match(receive:1))
+                precondition(sound.scene == .exhibition && sound.hasBed)
                 DispatchQueue.main.asyncAfter(deadline:.now()+0.75) {
                     grab("20-kickoff")
                     tap("Kick Off")
                     precondition(self.match.stage == .scrimmage && self.match.side == 1 && self.match.clock < 120)
                     let afterKick = self.match.clock
                     tap("Pause")
+                    precondition(!sound.live && !sound.hasBed)
                     precondition(self.timer == nil && self.resumeMessage != nil)
                     tap("Resume")
                     precondition(self.match.clock == afterKick && self.resumeMessage == nil)

@@ -672,6 +672,7 @@ extension Desk {
     }
 
     func exhibition(_ fresh: Bool = false) {
+        Audio.shared.college.enter(.menu)
         if fresh {
             linked = false; humans = [true,false]
             selectLeague(.college)
