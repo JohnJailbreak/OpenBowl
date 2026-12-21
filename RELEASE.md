@@ -1,5 +1,15 @@
 # Heisman 27 release notes
 
+## 0.25.0
+
+### NFL Exhibition audio
+
+- Added 3,944 distinct offline recordings from all 19 M27 archives. NFL Exhibition now has 12,936 recordings. Reconnected 11 alternate touchdown calls and the referee’s touchdown signal.
+- Listen for first touches, missed targets, catches on the run, named tacklers, deflections, sacks, interceptions and touchdown scorers. Calls follow the players on the field.
+- Added opening matchups, previous drives, late timeouts, quarter changes, extra points, kick distances, score changes, overtime situations and stadium sign-offs.
+- Expanded the stadium PA, field chatter, cadence, music and crowd effects. The next snap clears unfinished commentary. Some combinations use a general call or stay quiet.
+- Kept the College Exhibition and menu audio unchanged. The new recordings are limited to NFL Exhibition.
+
 ## 0.24.0
 
 ### NFL Exhibition audio

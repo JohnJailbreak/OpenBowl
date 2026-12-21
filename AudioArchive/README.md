@@ -9,17 +9,19 @@ The game plays offline. Xcode copies [CollegeAudio](../Sources/CollegeAudio) and
 
 ## NFL Exhibition
 
-The supplied M27 search table lists 269,369 recordings across 19 archives. [nfl-archives.json](nfl-archives.json) records ZIP fingerprints. [nfl-selection.json](nfl-selection.json) maps the 3,207 playback groups to 9,209 selected source IDs. The importer reduces identical encodes to 8,992 distinct clips, each stored once. A shuffle group contains at most one copy of a take. Keep the original ZIPs and full search table outside the repository.
+The supplied M27 search table lists 269,369 recordings across 19 archives. [nfl-archives.json](nfl-archives.json) records ZIP fingerprints. [nfl-selection.json](nfl-selection.json) lists the original 9,209 source IDs. [nfl-expansion.json](nfl-expansion.json) adds 4,138 source IDs against the same 19 ZIPs. The two passes yield 12,936 distinct recordings in 5,508 shuffle groups across 19 banks. The importer compares encoded bytes against earlier banks and removes repeated takes from each group. Keep the original ZIPs and full search table outside the repository.
 
-Rebuild from the ZIPs with Python 3.11 or newer and FFmpeg. The importer accepts filenames ending in M27_01.zip through M27_19.zip, including upload prefixes.
+Rebuild from the ZIPs with Python 3.11 or newer and FFmpeg. The importer accepts filenames ending in M27_01.zip through M27_19.zip, including upload prefixes and duplicate downloads ending in `(1).zip`.
 
 ```sh
 python3 AudioArchive/import_nfl.py --archives "$M27_DIR" --verify --output /tmp/nfl-audio
 ```
 
+For an incremental build, copy the unmodified 0.24.0 NFLAudio folder to a fresh output directory. Add `--extend-existing` to the command above with that directory as `--output`. This preserves the original 12 banks. Keep the original selection and expansion in their respective files to reproduce the same ordering.
+
 The importer checks each selected member against its ZIP's `clips.csv` SHA-256. The optional `--verify` flag also verifies all 19 ZIPs. Use a fresh output directory, then replace `Sources/NFLAudio` together. A normal Xcode build needs only the checked-in banks and catalog. Each bank holds up to 10 MiB of individually playable AAC files. Speech and field sounds use 24 kHz mono at 36 kb/s. Stereo beds, music and chants use 32 kHz at 72 kb/s. Only non-dialogue is shortened. Use the same FFmpeg version and settings for byte comparisons.
 
-The NFL scene uses only MDN IDs. It has no title music or shared school fallback. The catalog uses Heisman club IDs 900000 through 900031. Player keys use the letters of the active athlete's lowercased name. Separate groups cover 24 quarterback voices at the line, named plays, team calls, the PA and local stadium sounds. A club without its own song can use a stadium effect or a chant at home. Neutral venues skip the host's celebration. A voice or yardage call can be omitted when the data doesn't establish a match. The collection also includes unselected material such as other game modes, licensed playlists, penalties, historical milestones, calibration tracks and incomplete phrases.
+The NFL scene uses only MDN IDs. It has no title music or shared school fallback. The catalog uses Heisman club IDs 900000 through 900031. Player keys use the letters of the active athlete's lowercased name. Separate groups cover quarterback voices at the line, named plays, team calls, the PA and local stadium sounds. A club without its own song can use a stadium effect or a chant at home. Neutral venues skip the host's celebration. A voice or yardage call can be omitted when the data doesn't establish a match. The collection also includes unselected material such as other game modes, licensed playlists, penalties, historical milestones, calibration tracks and incomplete phrases.
 
 ## Find college recordings
 

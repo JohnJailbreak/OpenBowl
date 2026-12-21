@@ -2917,7 +2917,7 @@ struct PassingDrill {
                     challenged = true
                     if let outcome = ballSkills.result(contested:contest,jumping:jumping,roll:Double.random(in:0..<1)) {
                         if outcome == .pick { beginInterception(by:i,at:ball) }
-                        else { defenseTip = true; deflect(f,by:coverage[i]) }
+                        else { deflector = i; deflect(f,by:coverage[i]) }
                         return
                     }
                 }
@@ -2938,7 +2938,7 @@ struct PassingDrill {
                 let effective = nearest/(humanDefense ? 0.85*0.55:0.85)
                 if contested && motion[i].dive == 0 &&
                     ((motion[i].jump == 0 && f.height < low) || separation-5 < effective) {
-                    defenseTip = true; deflect(f,by:db); return
+                    deflector = i; deflect(f,by:db); return
                 }
                 attempted.insert(i)
                 if !humanDefense || Double.random(in:0..<1) < 0.60 {
@@ -2964,7 +2964,9 @@ struct PassingDrill {
 
     // The flight can be redirected by either side. Keep the cause for the
     // booth instead of inferring a swat or a throwaway from the final bounce.
-    private(set) var defenseTip = false, threwAway = false
+    private(set) var deflector: Int?
+    var defenseTip: Bool { deflector != nil }
+    private(set) var threwAway = false
     var missedPick: Bool { !attempted.isEmpty && interceptor == nil }
     private var attempted = Set<Int>()
     private(set) var deflections = Deflections()

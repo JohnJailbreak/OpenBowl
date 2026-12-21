@@ -731,7 +731,8 @@ extension Desk {
     func kickoffPage(halftime: Bool = false) {
         stagePage(1300)
         if halftime || (match.quarter == 1 && match.clock == match.duration && match.score == [0,0]) {
-            Audio.shared.college.kickoff(kicking:teams[1-match.side],half:halftime)
+            Audio.shared.college.kickoff(kicking:teams[1-match.side],half:halftime,match:match,
+                                         kicker:exhibitionLeague == .nfl ? DepthChart(rosters[1-match.side]).starters[22]:nil)
         }
         let receiving = humans[match.side]
         banner(halftime ? "End of 1st half":"GET READY!")
@@ -1273,7 +1274,9 @@ extension Desk {
                         guard self.scene.preSnap && self.calls>0 else { return }
                         self.calls -= 1
                         self.concept = Playbook.choose(down:self.match.downs,need:self.match.distance,yard:self.match.ball,avoiding:self.concept)
-                        Audio.shared.cue("audible"); self.snap(change:false)
+                        Audio.shared.cue("audible")
+                        Audio.shared.college.offensiveChange()
+                        self.snap(change:false)
                     }
                     b.accessibilityLabel = "Change Play"
                     kickArt(b,"Change Play","audible",calls-1)
@@ -1624,7 +1627,7 @@ extension Desk {
         }
         if !punt, let wind = match.wind { state.wind = wind; state.leftward = leftward }
         stagePage(state.line)
-        Audio.shared.college.setKick(state,match:match)
+        Audio.shared.college.setKick(state,match:match,kicker:team.starters[punter ? 23:22])
         kickState = state
         GameDiagnostics.shared.event("KICK","start punt=\(punt) cpu=\(cpu) left=\(leftward) wind=\(state.wind.speed),\(state.wind.direction) \(match.diagnosticState)")
         if !cpu && !punt { windPanel(kicking:true) }
