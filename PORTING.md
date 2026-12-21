@@ -1,6 +1,6 @@
 # Heisman 27 porting notes
 
-**Current release** — [Heisman 27 0.23.0, build 87.1](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-87.1) (bundle 25).
+**Current release** — [Heisman 27 0.24.0, build 90.1](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-90.1) (bundle 26).
 
 Read this before starting a session. Update it at the end of every session, including sessions that leave a bug unresolved. See [AGENTS.md](AGENTS.md).
 
@@ -149,12 +149,15 @@ The gameplay checks also run scripted Texas–Florida State and Denver–Pittsbu
 
 ## Session log
 
-### December 21, 2026 · Heisman 27 0.24.0 · NFL Exhibition audio · bundle 26
+### December 21, 2026 · Heisman 27 0.24.0 · NFL Exhibition audio · build 90.1 · bundle 26
 
 - Added an independent NFL bank set with 8,992 distinct clips in 3,207 groups. Removed identical audio from the 9,209 source IDs before packing or shuffling. Linked named plays to the active depth chart and the stadium mix to the selected venue. Reused the existing speech priorities, timeout cancellation, playback category, mute control and final-score timing.
 - Checked the search index against the contents of all 19 ZIPs, verified archive and selected member hashes, and checked the packed ranges against the AAC files. Added native checks for catalog isolation, playback, cadence, club coverage, special teams, stopping and final scores.
 - [Branch 88.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/50788818720) passed the Swift gameplay and season checks. Xcode found an invalid collection check on the custom Deflections type. Changed it to use the stored count and explicitly discarded the optional spot-call result.
-- The release above remains current during branch testing. Native compilation and simulator results follow in the release check. On an iPhone, compare the booth, PA, cadence, contact and crowd levels with headphones and speakers. Try a neutral game, rapid snaps, mute, pause and a league switch. Some unconfirmed events have no line.
+- FFmpeg decoded all 9,209 selected recordings with signal. A fresh import of three clips per archive reproduced all 57 compressed samples byte for byte.
+- [Branch 89.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/50789856482) at 413096f passed gameplay, full-season, compilation, iPhone simulator and packaging checks. AVFoundation opened 8,992 NFL and 8,296 College recordings. The simulator checked Buffalo and Miami, quarterback cadence, kicks, touchdowns, the final score, mute and league changes.
+- [PR 25](https://github.com/JohnJailbreak/OpenBowl/pull/25) merged as 7d5539a with the tested tree. [Main 90.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/50839807190) passed and published the [unsigned IPA](https://github.com/JohnJailbreak/OpenBowl/releases/download/build-90.1/Heisman-27-unsigned.ipa). Verified the artifact digests and ZIPs, arm64 executable, bundle ID and version. All 270 files inside the release IPA match branch 89.1. All 13 NFL resources match the committed files and all 83 College and menu resources match build 87.1 byte for byte. The IPA is 349,898,852 bytes with SHA-256 `edf8608c6d6e16499d28f5971d5ef7b848469a6d878aba1dd9a5a3ba48496f6e`.
+- Physical device listening remains open. On an iPhone, compare the booth, PA, cadence, contact and crowd levels with headphones and speakers. Try a neutral game, rapid snaps, mute, pause and a league switch. Some unconfirmed events have no line.
 
 ### December 20, 2026 · Heisman 27 0.23.0 · Situational audio · build 87.1 · bundle 25
 
