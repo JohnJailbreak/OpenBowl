@@ -23,6 +23,8 @@ def prepare(row, source, cache):
         return
     # Channels in clips.csv start at one. Keep solo announcers at full level,
     # and avoid mixing unused stems or LFE into the field and music beds.
+    if not row['active_channels'].strip():
+        raise ValueError('Silent recording ' + clip)
     active = [int(i)-1 for i in row['active_channels'].split(';')]
     cat = int(row['category_id'])
     stereo = len(active) >= 2 and cat in (12, 13, 14, 15, 16, 18, 20)
@@ -83,14 +85,20 @@ def encode(batch, cache):
             temp.unlink(missing_ok=True)
 
 
-def build(directory, output, cache, verify):
-    groups = json.loads((HERE / 'nfl-selection.json').read_text())
+def encode_selection(directory, cache, verify, groups):
     missing = {clip for ids in groups.values() for clip in ids}
     sources = json.loads((HERE / 'nfl-archives.json').read_text())
     cache.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=4) as pool:
         for name, expected in sources.items():
-            path, = directory.glob('*' + name)
+            # Duplicate downloads often have a (1) suffix. Prefer the exact name.
+            path = directory / name
+            if not path.is_file():
+                matches = [*directory.glob('*' + name),
+                           *directory.glob('*' + path.stem + '(1).zip')]
+                if len(matches) != 1:
+                    raise ValueError('Expected one archive for ' + name)
+                path = matches[0]
             if verify:
                 with path.open('rb') as f:
                     if hashlib.file_digest(f, 'sha256').hexdigest() != expected['sha256']:
@@ -114,14 +122,47 @@ def build(directory, output, cache, verify):
                 print(name, count, 'samples', flush=True)
     if missing:
         raise ValueError('Missing recordings ' + str(sorted(missing)))
-    pack(groups, output, cache)
 
 
-def pack(groups, output, cache):
+def build(directory, output, cache, verify, extend):
+    base = json.loads((HERE / 'nfl-selection.json').read_text())
+    extra = json.loads((HERE / 'nfl-expansion.json').read_text())
+    if not extend:
+        encode_selection(directory, cache, verify, base)
+        pack(base, output, cache)
+    # Append to the same v0.24.0 baseline for full and incremental rebuilds.
+    catalog = json.loads((output / 'catalog.json').read_text())
+    if set(catalog['groups']) != set(base) or len(catalog['samples']) != 8992:
+        raise ValueError('Expected a clean 0.24.0 catalog and banks')
+    encode_selection(directory, cache, verify and extend, extra)
+    pack(extra, output, cache, catalog)
+
+
+def pack(groups, output, cache, catalog=None):
     output.mkdir(parents=True, exist_ok=True)
     samples, bank, part = {}, bytearray(), 1
     canonical, aliases = {}, {}
+    previous = {}
+    if catalog:
+        samples, previous = catalog['samples'], catalog['groups']
+        for part in range(1, 13):
+            name = f'pro{part}'
+            data = (output / (name + '.bank')).read_bytes()
+            end = 0
+            for clip, info in sorted(samples.items(), key=lambda pair: pair[1]['offset']):
+                if info['bank'] != name:
+                    continue
+                if info['offset'] != end:
+                    raise ValueError('Noncontiguous packet ' + clip)
+                start = end
+                end += info['length']
+                canonical[hashlib.sha256(data[start:end]).digest()] = clip
+            if end != len(data):
+                raise ValueError('Unexpected bank length ' + name)
+        part = 13
     for clip in sorted({c for ids in groups.values() for c in ids}):
+        if clip in samples:
+            raise ValueError('Recording was already packed ' + clip)
         data = (cache / (clip + '.m4a')).read_bytes()
         # Separate source IDs can carry the very same take. Keep one
         # recording and one entry per cue so it has a fair shuffle weight.
@@ -138,8 +179,10 @@ def pack(groups, output, cache):
     for old in output.glob('pro*.bank'):
         if old.stem[3:].isdigit() and int(old.stem[3:]) > part:
             old.unlink()
-    groups = {key: list(dict.fromkeys(aliases[clip] for clip in ids))
-              for key, ids in groups.items()}
+    for key, ids in groups.items():
+        group = previous.setdefault(key, [])
+        group.extend(aliases[clip] for clip in ids if aliases[clip] not in group)
+    groups = previous
     (output / 'catalog.json').write_text(json.dumps(dict(groups=groups, samples=samples),
                                                      separators=(',', ':'), sort_keys=True) + '\n')
 
@@ -150,6 +193,8 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, default=TARGET)
     parser.add_argument('--cache', type=Path, help='Reuse encodes from the same sources and settings')
     parser.add_argument('--verify', action='store_true', help='Also verify all 19 complete archives')
+    parser.add_argument('--extend-existing', action='store_true',
+                        help='Append to a clean 0.24.0 NFLAudio directory')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        build(args.archives, args.output, args.cache or Path(tmp), args.verify)
+        build(args.archives, args.output, args.cache or Path(tmp), args.verify, args.extend_existing)

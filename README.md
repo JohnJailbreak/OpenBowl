@@ -78,7 +78,7 @@ Use the speaker button on Home, Play or Extras to mute or resume sound. Sound wo
 
 Play a **College Exhibition** to hear matchup introductions, down and distance, live calls, field voices, school chants, crowd swells and stadium announcements. Listen for rivalry and weather introductions, route-specific catches, drive recaps, individual milestones, fourth-down stops and overtime decisions. Quick snaps interrupt the previous call. Lead changes follow the confirmed score. School-specific calls and bands cover all 138 FBS teams. Other schools get general calls.
 
-Pick **NFL Exhibition** for its own set of 8,992 recordings. All 32 clubs have touchdown, sack, first-down and win calls. The game uses the active roster for quarterback cadences, catches, runs and interceptions where a matching recording exists. Listen for the crowd, field voices, weather, contact, play calls, kick meter and stadium PA. Home traditions and fight songs depend on the venue.
+Pick **NFL Exhibition** for its own set of 12,936 offline recordings. All 32 clubs have touchdown, sack, first-down and win calls. The booth can name the runner, intended receiver, tackler, pass rusher or scorer when a recording matches the active player. Listen for an opening matchup, a previous-drive recap, weather, crowd reactions, individual cadence, return spots, the PA reading a tied score and the final sign-off. Stadium music and team traditions depend on the venue. Quick snaps clear queued commentary.
 
 High school, Dynasty, Career, practice and full-game simulations stay silent during gameplay.
 

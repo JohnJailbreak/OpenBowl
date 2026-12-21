@@ -280,6 +280,7 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
     }
 
     private var nflPlay = NFLPlay()
+    private var history = NFLHistory()
     private var teams = [Int]()
     private var home = 1, venue: Int?, night = false
     private var down = 1, offense = 0, opening = true, newDrive = true
@@ -299,6 +300,7 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         guard game else { return }
         if pro {
             guard ids.count == 2, ids.allSatisfy({ NFL.ids.contains($0) }) else { enter(.other); return }
+            history = NFLHistory()
             nflPlay = NFLPlay()
         }
         self.teams = ids; self.home = home; self.venue = venue
@@ -308,25 +310,44 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         night = light == 4; opening = true; newDrive = true
         lastMiss = false; closingMiss = false; longWinner = false; red = false
         weatherKey = weather == 1 ? "rain":(wind >= 3 ? "wind":nil)
+        if pro && weather == 2 && wind >= 3 { weatherKey = "windSnow" }
     }
 
-    func kickoff(kicking id: Int,half: Bool) {
+    func kickoff(kicking id: Int,half: Bool,match: Match? = nil,kicker: Athlete? = nil) {
         guard live, teams.count == 2 else { return }
         newDrive = true
+        if pro, let kicker { announce(["pa.kick."+NFLPlay.key(kicker)]) }
         if half {
             stadiumMusic("halfTime",0.27)
+            if pro {
+                history.secondHalf = true
+                if weather == 1 && call("rainHalf",rank:2) { return }
+                if weather == 2 && call("snowHalf",rank:2) { return }
+                if let match, abs(match.score[0]-match.score[1]) == 3 && call("halfFG",rank:2) { return }
+                if history.runTD && call("halfRun",rank:2) { return }
+            }
             call("half",team:id,rank:2)
             return
         }
         guard opening else { return }
         opening = false
         let host = teams[home], visitor = teams[1-home]
+        if pro { history.tracked = true }
         if pro {
             if venue == host {
                 stadiumMusic("tradition."+String(host),0.27)
                 if band == nil { stadiumMusic("chant."+String(host),0.25) }
             }
             if band == nil { stadiumMusic("intro",0.24) }
+            effect("field.prep",0.06)
+            if venue == host && call("openPair."+String(host)+"."+String(visitor)) { return }
+            if weather == 1 && !night && (venue == nil || Bool.random()) && call("rainDay") { return }
+            if let venue, weather == 0 && venue == host {
+                if divisional && call("division") { return }
+                let variant = Int.random(in:0..<6)
+                if variant == 0 && call("crew") { return }
+                if variant == 1 && call("preview") { return }
+            }
             if let venue {
                 if weather == 1 && call("rainVenue",team:venue) { return }
                 if weather == 2 && call("snowVenue",team:venue) { return }
@@ -362,6 +383,16 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         guard live else { return }
         if pro {
             stadiumMusic(Bool.random() ? "interval":"stadiumBreak",0.23)
+            effect("field.wipe",0.08)
+            if match.quarter == 2 {
+                if match.score == [0,0] && call("zeroQ1",rank:2) { return }
+                if match.score[0] == match.score[1] && call("levelQ1",rank:2) { return }
+                if match.stage == .scrimmage && Bool.random() && call("q2Team",team:teams[match.side],rank:2) { return }
+            } else if match.quarter == 4 && match.stage == .scrimmage {
+                let margin = match.score[match.side]-match.score[1-match.side]
+                if margin != 0 && Bool.random() &&
+                    call(margin > 0 ? "q4Ahead":"q4Behind",team:teams[match.side],rank:2) { return }
+            } else if match.quarter == 5 { call("ot",rank:3); return }
             if match.quarter == 2 {
                 if match.score[0] != match.score[1], teams.count == 2, Bool.random(),
                    call("q1Leader",team:teams[match.score[0] > match.score[1] ? 0:1],rank:2) { return }
@@ -485,8 +516,18 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         effect("audible",0.25); effect("signal",0.24)
         call("check",rank:2)
     }
+    // The defense also uses the audible sound when changing coverage.
+    func offensiveChange() {
+        guard pro, live else { return }
+        call("change",rank:2)
+    }
     func timeout(_ side: Int,match: Match) {
         guard live, teams.count == 2 else { return }
+        if pro {
+            effect("field.timeout",0.13)
+            later(0.4) { _ = $0.effect(side == match.side ? "ref.offTime":"ref.defTime",0.2) }
+            if match.quarter == 4 && call("stopClock."+String(match.clock),rank:3) { return }
+        }
         let group = "pa.timeout."+String(teams[side])
         if available(group) { announce([group]) }
         else if !call(side == match.side ? "offTimeout":"defTimeout") { call("timeout") }
@@ -497,6 +538,17 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         if pro {
             for key in ["qb.set."+nflPlay.qb,"qb.set","qb.check."+nflPlay.qb,"signal","audible","huddle"] {
                 effects[key]?.stop()
+            }
+            effects["field.prep"]?.stop()
+            if !play.returning && play.receivers.count >= 4 && Bool.random() {
+                let tight = play.receivers[2].pos.y-play.qb.pos.y
+                var reads = ["field.fourDown"]
+                if play.formation == 2 { reads.append("field.single") }
+                if play.formation == 1 { reads.append("field.trips") }
+                if tight > 30 { reads.append("field.teL") }
+                if tight < -30 { reads += ["field.teR","field.right"] }
+                if down >= 3 && context?.exactLine != 100 { reads.append("field.need") }
+                if let key = reads.randomElement() { effect(key,0.09) }
             }
         }
         effect("hut",0.34); effect("pads",0.13)
@@ -538,6 +590,16 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         snapState.depth = depth
         if Bool.random() { reaction(offense == home ? "goPass":"stopPass") }
         guard !play.threwAway else { return }
+        if pro {
+            let shift = play.qb.pos.y-play.takeoff.y
+            nflPlay.moving = play.qb.velocity.length > 1.1 && abs(shift) > 35
+            if nflPlay.moving && depth >= 25 && target.x < PassingDrill.goal {
+                let lane = Self.passLane(target.y)
+                let from = shift > 0 ? "L":"R"
+                if lane == from && abs(target.y-240) >= 140 && call("rail"+lane,rank:2) { return }
+                if call("deep"+from+lane,rank:2) { return }
+            }
+        }
         if let key = releaseCall(play,target:target,depth:depth), extra(key,rank:2) { return }
         if target.x >= PassingDrill.goal && (!pro || depth >= 20) { call("zonePass",rank:2) }
         else if depth >= 20 { call("deep",rank:2) }
@@ -557,7 +619,10 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
                 else { call("heat",rank:2) }
             } else if !snapState.rolled && abs(play.qb.pos.y-play.takeoff.y) > 38 {
                 let left = play.qb.pos.y > play.takeoff.y
-                if (left && tick <= 120) || (!left && tick >= 120) {
+                if pro && ((left && down == 4) || (left && tick >= 120) || (!left && tick < 120)) {
+                    snapState.rolled = true
+                    call(left ? (down == 4 ? "run4L":"runL"):"runR",rank:2)
+                } else if (left && tick <= 120) || (!left && tick >= 120) {
                     snapState.rolled = true
                     extra(left ? "rollL":"rollR",rank:2)
                 }
@@ -597,6 +662,7 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         if play.interceptor != nil {
             effect("hands",0.55)
             reaction(pro && offense == home ? "badPick":"fansPick")
+            if pro, pickCall(play) == "pickDouble", extra("pickDouble",rank:3) { return }
             if pro, let i = play.interceptor, nflPlay.defenders.indices.contains(i),
                say(["play.pick."+nflPlay.defenders[i]],rank:3) { return }
             let key = pickCall(play)
@@ -621,6 +687,9 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
                 if Bool.random() { reaction(offense == home ? "goRun":"stopRun") }
                 if pro {
                     effect("handoff",0.39)
+                    if let m = context, !m.tryPlay, let runner = nflPlay.runner(index),
+                       m.stats[offense].carries == (m.stats[offense].qbCarries ?? 0),
+                       say(["play.firstCarry."+runner]) { return }
                     if nflPlay.targets.indices.contains(index) && Bool.random() &&
                         say(["play.run."+nflPlay.targets[index]]) { return }
                 }
@@ -661,6 +730,7 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
     private func stadiumScore(_ id: Int) {
         band?.stop(); band = nil
         if pro {
+            effect("ref.score",0.15)
             let local = venue == id && teams[home] == id
             if local {
                 stadiumMusic("band."+String(id),0.34)
@@ -801,14 +871,28 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         }
     }
 
-    func setKick(_ kick: SpecialTeams,match m: Match) {
+    func setKick(_ kick: SpecialTeams,match m: Match,kicker: Athlete? = nil) {
         guard live, teams.count == 2 else { return }
         let margin = m.score[m.side]-m.score[1-m.side]
         if pro {
             if !kick.cpu { effect("meter.ready",0.22) }
-            if kick.punt { call("puntSet"); return }
+            let name = kicker.map(NFLPlay.key) ?? ""
+            if kick.punt {
+                if m.downs != 4 || !say(["play.punt."+name]) { call("puntSet") }
+                announce(["pa.punt."+name])
+                return
+            }
             reaction(m.side == home ? "homeFG":"blockKick")
-            if m.stage == .conversion { call("setPAT"); return }
+            if m.stage == .conversion {
+                if !say(["play.pat."+name]) { call("setPAT") }
+                announce([available("pa.xp."+name) ? "pa.xp."+name:"pa.patSet"])
+                return
+            }
+            if m.ot && m.otHalf == 1 && (-2...0).contains(margin) && call("otKick",rank:2) { return }
+            if m.quarter == 4 && m.clock > 3 && m.clock <= 60 &&
+                (-2...0).contains(margin) && call("lateKick",rank:2) { return }
+            if m.quarter == 4 && m.clock > 3 && margin < 0 && m.downs == 4 &&
+                m.distance <= 2 && call("lateShortFG") { return }
             let yards = String(117-m.ball)
             if !m.ot && m.quarter == 4 && m.clock <= 3 && (-2...0).contains(margin) && call("winKick") { return }
             if Bool.random() && call("kickFrom."+yards) { return }
@@ -848,13 +932,14 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
     func finishKick(_ kick: SpecialTeams,match m: Match,teams ids: [Int]) {
         guard live, let outcome = kick.outcome else { return }
         if pro && outcome == .blocked {
+            if m.stage == .conversion { announce(["pa.patBlocked"]) }
             effect("deflect",0.57)
             if kick.punt { call("puntBlocked",team:ids[1-m.side],rank:3) }
             else { call(m.stage == .conversion ? "xpBlocked":"fgBlocked",rank:3) }
             return
         }
         if pro && outcome == .touchdown {
-            nflScore(id:ids[1-m.side],detail:"returnTD")
+            nflScore(id:ids[1-m.side],detail:"puntTD")
             return
         }
         if outcome == .blocked {
@@ -866,7 +951,12 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         } else if !kick.punt {
             if pro {
                 let made = outcome == .good, pat = m.stage == .conversion
-                call(made ? (pat ? "pat":"good"):(pat ? "patMiss":"noGood"),rank:3)
+                if pat { announce([made ? "pa.patGood":"pa.patMiss"]) }
+                if !pat && outcome == .short && 117-m.ball >= 50 {
+                    call("fellShort",rank:3)
+                } else if !pat && outcome == .wide && 117-m.ball >= 50 && abs(kick.ball.y-240) > 65 {
+                    call(kick.ball.y > 240 ? "farL":"farR",rank:3)
+                } else { call(made ? (pat ? "pat":"good"):(pat ? "patMiss":"noGood"),rank:3) }
                 if made { effect("ref.good",0.13) }
                 if !pat {
                     announce([made ? "pa.good":"pa.miss"])
@@ -895,13 +985,23 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         return before[side] < before[1-side] && after[side] > before[side] ? side:nil
     }
     private func scoreParts(_ score: [Int]) -> [String] {
-        if score[0] == score[1] { return ["pa.tied."+String(score[0])] }
+        if score[0] == score[1] {
+            let key = "pa.tied."+String(score[0])
+            return [pro && !available(key) ? "pa.tiedAny":key]
+        }
         let win = score[0] > score[1] ? 0:1, lose = 1-win
         return ["pa.winner."+String(teams[win]),"pa.wins."+String(score[win]),
                 "pa.loser."+String(teams[lose]),"pa.loses."+String(score[lose])]
     }
     func resolved(_ old: Match,_ m: Match,play: PassingDrill? = nil,kick: SpecialTeams? = nil) {
         guard game, teams.count == 2 else { return }
+        if pro && live && old.stage == .scrimmage && kick?.outcome == .good && kick?.punt == false &&
+            m.stage != .final && drive.valid {
+            let length = "call.fgDrive."+String(drive.plays+1)
+            let distance = "call.madeFrom."+String(117-old.ball)
+            if available(length) { nflFollow(length) }
+            else if Bool.random() { nflFollow(distance) }
+        }
         record(old,m,play:play,kick:kick)
         guard live else { return }
         if old.score != m.score {
@@ -909,19 +1009,7 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
                 && old.score[old.side] <= old.score[1-old.side] && m.score[old.side] > m.score[1-old.side]
                 && m.score[old.side]-old.score[old.side] == 3
             if pro && old.stage == .scrimmage && m.score[old.side]-old.score[old.side] == 3 {
-                let id = String(teams[old.side])
-                let kind: String?
-                if old.score == [0,0] { kind = "firstFG" }
-                else if m.score == [3,3] { kind = "tieFG" }
-                else if Self.newLeader(old.score,m.score) == old.side { kind = "lead" }
-                else { kind = old.score[old.side] > old.score[1-old.side] ? "addFG":nil }
-                if let kind {
-                    let key = "call."+kind+"."+id
-                    if available(key) {
-                        if voice?.isPlaying == true { pending = [key] }
-                        else { say([key],rank:3) }
-                    }
-                }
+                if let key = nflFieldGoal(old,m) { nflFollow(key) }
             } else if !pro && Self.newLeader(old.score,m.score) != nil {
                 let key = old.quarter == 4 ? (old.clock <= 120 ? "finalLead":"lateLead"):"lead"
                 if voice?.isPlaying == true { pending = ["call."+key] }
@@ -939,7 +1027,12 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         let delta = match.score[0]-match.score[1]
         let win = delta > 0 ? 0:1
         if pro {
-            if delta != 0 { call("winTeam",team:teams[win],rank:3) }
+            if let finish = history.finish { call(finish,team:teams[win],rank:3) }
+            else if delta != 0 { call("winTeam",team:teams[win],rank:3) }
+            if let recap = nflRecap(match) { nflFollow("call.end."+recap) }
+            let farewell = night ? "call.goodnight":"call.goodbye"
+            let local = farewell+"."+String(venue ?? -1)
+            nflFollow(available(local) ? local:farewell)
             let parts = scoreParts(match.score)
             later(0.75) { $0.announce(parts) }
             return
@@ -965,17 +1058,53 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
 // Snapshot names in the same order as PassingDrill. The roster screen can
 // change starters, so a club ID alone cannot select a player's voice.
 private extension CollegeAudio {
+    // Only resolved plays contribute to drive and postgame facts. Skips
+    // invalidate streaks and full-game claims, even when audio is muted.
+    struct NFLHistory {
+        var lastReceiver: String?
+        var consecutiveTDs = [0,0], started = [false,false]
+        var otFirst: String?, finish: String?
+        var runTD = false, secondHalf = false, clean = true, tracked = false
+        var shortFG: Int?
+    }
+
+    var divisional: Bool {
+        guard teams.count == 2, teams[0] != teams[1], let a = NFL.clubs[teams[0]]?.team,
+              let b = NFL.clubs[teams[1]]?.team else { return false }
+        return a.division == b.division && a.conference == b.conference
+    }
+
+    func nflRecap(_ m: Match) -> String? {
+        let margin = abs(m.score[0]-m.score[1])
+        guard margin != 0 else { return nil }
+        if m.ot { return "ot" }
+        if m.score.contains(0) { return "shutout" }
+        if weather == 1 { return "rain" }
+        if weather == 2 { return "snow" }
+        if divisional && Bool.random() { return "division" }
+        if history.tracked && history.clean && Bool.random() { return "clean" }
+        return margin <= 8 ? "close":(margin >= 21 ? "big":nil)
+    }
+
     struct NFLPlay {
         let qb: String
         let targets, defenders: [String]
-        var inEndZone = false
+        var inEndZone = false, moving = false
+        func runner(_ index: Int?) -> String? {
+            guard let index else { return nil }
+            if index == -1 { return qb }
+            return targets.indices.contains(index) ? targets[index]:nil
+        }
         static func key(_ player: Athlete) -> String {
             player.name.lowercased().filter { $0.isLetter }
         }
         init(_ players: DepthChart? = nil,_ defense: DepthChart? = nil) {
             qb = players?.starters.first.map(Self.key) ?? ""
             targets = players?.receivers.map(Self.key) ?? []
-            defenders = defense?.coverage.map(Self.key) ?? []
+            if let defense {
+                // Tackler slots 0...6 are coverage, 7...10 are the four linemen.
+                defenders = (defense.coverage+Array(defense.starters[11...14])).map(Self.key)
+            } else { defenders = [] }
         }
     }
 
@@ -985,16 +1114,45 @@ private extension CollegeAudio {
         let local = venue == teams[home]
         if offense != home && down == 3 && local {
             stadiumMusic("chant."+String(teams[home]),0.24)
+            effect("field.third",0.13)
         } else if m.exactBall >= 90 && offense == home && local {
             reaction("redZone")
         } else if first && offense == home && local && Bool.random() { reaction("pump") }
+        if local && offense == home && m.score[home] < m.score[1-home] && down >= 3 {
+            effect("field.restless",0.12)
+        }
+        let debut = !history.started[offense]
+        let firstAfterHalf = history.secondHalf
+        history.started[offense] = true
+        history.secondHalf = false
+        let deficit = history.shortFG
+        history.shortFG = nil
         guard voice?.isPlaying != true else { return }
-        if first && down == 1 && !m.ot && call("driveTeam",team:team) { return }
-        if distance < 1 && call("inch"+String(down)) { return }
+        if first && down == 1 && m.quarter == 5 {
+            if m.otHalf == 0 && local && call("otFirst."+location(offense)) { return }
+            if m.otHalf == 1, let summary = history.otFirst, call(summary) { return }
+        }
         if m.exactLine == 100 {
+            if down == 2 && lastMiss && call("missGoal2") { return }
+            if down == 4 && Self.late(m) && (1...16).contains(m.score[1-offense]-m.score[offense])
+                && call("fourthRed") { return }
             call("goal"+String(down))
             return
         }
+        if first && down == 1 && !m.ot {
+            if firstAfterHalf && m.quarter == 3 && call("q3Team",team:team) { return }
+            if Self.late(m), let deficit, call("afterFG."+String(deficit)) { return }
+            let margin = m.score[offense]-m.score[1-offense]
+            if m.quarter == 4 && margin >= 17 && history.consecutiveTDs[offense] >= 2 && call("repeatTD") { return }
+            if margin <= -17 && Bool.random() && call("downBig") { return }
+            if let recap = previous[offense], call(recap) { return }
+            if debut && m.quarter == 1 {
+                if offense != home && local && say(["call.awayQB."+nflPlay.qb]) { return }
+                if say(["call.spotlight."+nflPlay.qb]) { return }
+            }
+            if call("driveTeam",team:team) { return }
+        }
+        if distance < 1 && call("inch"+String(down)) { return }
         if down == 2 && lastMiss && m.distance == 10 && Bool.random() && call("secondMiss") { return }
         if down == 1 {
             if m.distance == 10 { call("down1") }
@@ -1004,24 +1162,83 @@ private extension CollegeAudio {
         if !call("need."+String(down)+"."+String(m.distance)) && down == 4 { call("down4") }
     }
 
-    func nflCatch(_ p: PassingDrill,index: Int) -> Bool {
-        guard nflPlay.targets.indices.contains(index), !p.catchHigh, Bool.random() else { return false }
-        let suffix = "."+nflPlay.targets[index]
-        if let m = context, !m.tryPlay && m.downs >= 3 && p.ballSpot.x >= 300+20*m.exactLine &&
-            say(["play.convert"+suffix],rank:2) { return true }
-        if snapState.depth >= 15 && say(["play.deep"+suffix],rank:2) { return true }
-        let lane = Self.passLane(p.ballSpot.y)
-        let side = lane == "M" ? "middle":(lane == "L" ? "left":"right")
-        return say(["play."+side+suffix],rank:2) || say(["play.catch"+suffix],rank:2)
+    // New snaps and scene changes invalidate any queued continuation.
+    func nflFollow(_ key: String) {
+        guard pro, available(key) else { return }
+        if voice?.isPlaying == true { pending.append(key) }
+        else { say([key],rank:3) }
     }
 
-    func nflScore(id: Int,detail: String?) {
-        if let detail, call(detail,team:id,rank:4) {
-            stadiumScore(id)
-            return
+    func nflFieldGoal(_ old: Match,_ m: Match) -> String? {
+        let side = old.side
+        let points = m.score[side], other = m.score[1-side]
+        let suffix = "."+String(teams[side])
+        let exact = "call.kickScore."+String(points)+"."+String(other)
+        if available(exact+suffix) { return exact+suffix }
+        let changed = Self.newLeader(old.score,m.score) == side
+        let kind: String
+        if old.score == [0,0] { kind = "firstFG" }
+        else if m.score == [3,3] { kind = "tieFG" }
+        else if changed { kind = "lead" }
+        else if points-other >= 30 { kind = "up30" }
+        else { kind = "addFG" }
+        let key = "call."+kind
+        if points > other || kind == "tieFG" {
+            if available(key+suffix) && (!available(exact) || Bool.random()) { return key+suffix }
+        }
+        if available(exact) { return exact }
+        if points > other && available(key) { return key }
+        return nil
+    }
+
+    func nflCatch(_ p: PassingDrill,index: Int) -> Bool {
+        guard nflPlay.targets.indices.contains(index), !p.catchHigh, let m = context, !m.tryPlay else { return false }
+        let name = nflPlay.targets[index], spot = p.ballSpot
+        let length = (spot.x-p.scrimmage)/20
+        func named(_ key: String) -> Bool { say(["play."+key+"."+name],rank:2) }
+        if m.stats[m.side].catches[index] == 0 {
+            if (5...18).contains(length) && named("firstTarget") { return true }
+            if named("firstCatch") { return true }
+        } else if history.lastReceiver == name && named("again") { return true }
+        if m.downs >= 3 && spot.x >= 300+20*m.exactLine && named("convert") { return true }
+        if nflPlay.moving && call("onRun",rank:2) { return true }
+        let lane = Self.passLane(spot.y)
+        if lane == "M" && p.releasedAt <= 90 && (2...4).contains(p.scheme) &&
+            p.coverage.filter({ ($0.pos-spot).length <= 32 }).count >= 2 &&
+            call("trafficShort",rank:2) { return true }
+        if abs(spot.y-240) >= 153 && named("boundary") { return true }
+        if routeName(p) == "quick_slant" && length <= 12 && named("slant") { return true }
+        if (18...29).contains(length) && spot.x < PassingDrill.goal-200 && named("intermediate") { return true }
+        if snapState.open {
+            if named("open") { return true }
+            if length < 10 && Bool.random() && call("openShort",rank:2) { return true }
+        }
+        if lane == "M" && (15...29).contains(length) && Bool.random() && call("midThrow",rank:2) { return true }
+        guard Bool.random() else { return false }
+        if snapState.depth >= 15 && named("deep") { return true }
+        return named(lane == "M" ? "middle":(lane == "L" ? "left":"right")) || named("catch")
+    }
+
+    func nflScore(id: Int,detail: String?,alternate: Bool = Bool.random()) {
+        // These variants are filed under extra.* rather than the club-specific call.* keys.
+        if let detail {
+            let variant = ["endCatch","shortScore","breakScore"].contains(detail)
+            if variant && alternate && extra(detail,rank:4) { stadiumScore(id); return }
+            if call(detail,team:id,rank:4) { stadiumScore(id); return }
+            if variant && extra(detail,rank:4) { stadiumScore(id); return }
         }
         call("score",team:id,rank:4)
         stadiumScore(id)
+    }
+
+    func nflPickResult(_ p: PassingDrill) {
+        if p.pickTouchback { nflFollow("call.pickBack"); return }
+        guard p.returnTackler != nil, !p.outOfBounds, p.pickYards >= 0 else { return }
+        let spot = Int(((PassingDrill.goal-p.ballSpot.x)/20).rounded())
+        let family = p.pickYards < 5 ? "Small":(p.pickYards < 20 ? "Medium":"Long")
+        let key = "call.pick"+family
+        let precise = key+"."+String(spot)
+        nflFollow(available(precise) ? precise:key)
     }
 
     func nflMiss(_ p: PassingDrill,match m: Match) {
@@ -1029,19 +1246,33 @@ private extension CollegeAudio {
         effect("field.missTalk",0.14)
         if p.defenseTip || p.deflections.count > 0 { effect("deflect",0.3) }
         if m.tryPlay { call("twoMiss",rank:3); return }
+        if closingMiss && (1...8).contains(m.score[1-m.side]-m.score[m.side]) &&
+            snapState.depth+m.exactBall >= 100 && (p.defenseTip || p.deflections.count > 0) {
+            call("finalTip",rank:4)
+            return
+        }
         if m.downs == 4 { call("fourthMiss",rank:3); return }
         let detail: String?
-        if p.defenseTip { detail = "swatted" }
+        if p.missedPick { detail = "nearPick" }
+        else if p.defenseTip { detail = "swatted" }
         else if p.deflections.count > 0 { detail = "tipped" }
         else if p.threwAway { detail = "discard" }
         else if contactAtRelease { detail = "contactMiss" }
         else if p.crowdDrop {
             detail = snapState.depth <= 10 ? "dropShort":(snapState.depth < 30 ? "dropMid":"dropDeep")
         } else { detail = missCall(p,match:m) }
-        if detail.map({ extra($0,rank:3) }) != true {
+        let opener = p.missedPick && drive.plays == 0 && drive.valid && call("nearFirst",rank:3)
+        let thrownOut = p.threwAway && p.landing.x >= PassingDrill.goal && call("throwEnd",rank:3)
+        if !opener && !thrownOut && detail.map({ extra($0,rank:3) }) != true {
             if m.downs != 3 || !call("miss3",rank:3) { call("miss",rank:3) }
         }
-        if Int.random(in:0..<4) == 0 { analyze("boothMiss") }
+        if p.missedPick { analysis("nearBooth") }
+        else if let i = p.deflector, nflPlay.defenders.indices.contains(i) {
+            nflFollow("play.swat."+nflPlay.defenders[i])
+        } else if !p.threwAway && p.deflections.count == 0, let i = p.intended, nflPlay.targets.indices.contains(i) {
+            nflFollow("play.miss."+nflPlay.targets[i])
+        }
+        if !p.missedPick && pending.isEmpty && Int.random(in:0..<4) == 0 { analyze("boothMiss") }
         guard m.ot || m.clock > p.clockSeconds else { return }
         let next = "pa.next."+String(m.downs+1)
         if m.downs == 1 && m.exactLine == 100 {
@@ -1056,28 +1287,39 @@ private extension CollegeAudio {
         let side = m.side, attack = ids[side], defense = ids[1-side]
         if result == .touchdown || p.pickSix {
             if m.tryPlay {
-                if !p.pickSix { call(p.caught ? "two":"twoRun",rank:4) }
+                if p.pickSix { call("twoPick",rank:4) }
+                else { call(p.caught ? "two":"twoRun",rank:4) }
                 return
             }
             let detail: String?
             if p.pickSix { detail = "pickSix" }
-            else if p.returning { detail = "returnTD" }
+            else if p.returning { detail = m.quarter == 1 && m.clock == m.duration && m.score == [0,0] ? "openingTD":"returnTD" }
+            else if m.ot && m.otHalf == 1 && !p.caught && m.score[side]+6 > m.score[1-side] { detail = "runOT" }
             else if p.caught && snapState.caughtX >= PassingDrill.goal { detail = "endCatch" }
             else if !p.caught && m.exactBall >= 95 { detail = "shortScore" }
             else if snapState.daylight { detail = "breakScore" }
             else if !p.caught && Bool.random() { detail = "rushTD" }
             else { detail = nil }
             nflScore(id:p.pickSix ? defense:attack,detail:detail)
-            if p.handoff && !p.caught && !p.returning && !p.pickSix {
-                analysis("runTD."+String(p.gained))
+            if p.returning && p.returnYards == 104 { nflFollow("call.return104") }
+            if !p.returning && !p.pickSix, let runner = nflPlay.runner(p.carrier) {
+                nflFollow("play.scorer."+runner)
+            }
+            if !p.pickSix && Self.late(m) && m.score[side] < m.score[1-side] && m.score[side]+6 > m.score[1-side] {
+                nflFollow("extra.lateScore")
+            } else if !p.returning && !p.pickSix && detail != "runOT" {
+                if p.carrier == -1 { nflFollow("extra.qbScore") }
+                else if drive.valid && Bool.random() { nflFollow("call.driveTD."+String(drive.plays+1)) }
+                else if p.handoff { nflFollow("extra.runTD."+String(p.gained)) }
             }
             return
         }
         if miss { nflMiss(p,match:m); return }
         if result == .pick {
-            if p.returnSafety { effect("ref.safety",0.22); return }
+            if p.returnSafety { effect("ref.safety",0.22); call("safety",rank:4); return }
             reaction("pickVoices")
             if !m.tryPlay {
+                nflPickResult(p)
                 let key = pickAnalysis(p,match:m)
                 analysis(available("extra."+key) ? key:"badPass")
             }
@@ -1090,7 +1332,8 @@ private extension CollegeAudio {
                 call("recoverDefense",team:defense,rank:4)
                 reaction("fumbleVoices")
                 announce(["pa."+location(1-side)+"Recover."+String(defense)])
-                if !m.tryPlay, let key = fumbleAnalysis(p) { analysis(key) }
+                if p.caught && !m.tryPlay { analysis("lostCatch") }
+                else if !m.tryPlay, let key = fumbleAnalysis(p) { analysis(key) }
             } else { call("recover",team:attack,rank:4) }
             return
         }
@@ -1098,13 +1341,14 @@ private extension CollegeAudio {
         if stopped && Bool.random() { effect("whistle",0.13) }
         if p.returning {
             if result == .touchback { announce(["pa.takeover."+String(attack)]) }
-            else if result != .kickOut && p.ballSpot.x <= 300 { effect("ref.safety",0.22) }
-            else if result != .kickOut { returnStop(p,stopped:stopped) }
+            else if result == .kickOut { call("kickOut",rank:3); effect("ref.kickOut",0.18) }
+            else if p.ballSpot.x <= 300 { effect("ref.safety",0.22); call("safety",rank:4) }
+            else { returnStop(p,stopped:stopped) }
             return
         }
         if mark <= 0 {
             effect("ref.safety",0.22)
-            if result == .sack { extra("qbSafety",rank:4) }
+            if result != .sack || !extra("qbSafety",rank:4) { call("safety",rank:4) }
             analysis("safety")
             return
         }
@@ -1112,10 +1356,19 @@ private extension CollegeAudio {
         if result == .sack {
             if m.downs == 4 && extra("fourthSack",rank:3) {
                 effect("field.stopTalk",0.16)
+            } else if let i = p.tackler, nflPlay.defenders.indices.contains(i),
+                      say(["play.sack."+nflPlay.defenders[i]],rank:3) {
+                effect("field.sackTalk",0.16)
+                if side != home { reaction("fansSack") }
+                if m.downs < 4 { analysis(m.exactLine == 100 ? "goalSack":"protection") }
             } else if Bool.random() && call("sack",team:defense,rank:3) {
                 effect("field.sackTalk",0.16)
                 if side != home { reaction("fansSack") }
-                if m.downs < 4 { analyze("boothSack") }
+                if m.downs < 4 {
+                    if m.exactLine == 100 { analysis("goalSack") }
+                    else if Bool.random() { analysis("protection") }
+                    else { analyze("boothSack") }
+                }
             } else if p.scheme == 0 && p.ticks <= 120 && extra("blitzStop",rank:3) {
                 effect("field.sackTalk",0.16)
                 if m.downs < 4 { analysis("blitzSack") }
@@ -1129,7 +1382,16 @@ private extension CollegeAudio {
                     else { analyze("boothSack") }
                 }
             }
-            announce(["pa.sack"])
+            let qb = "pa.sacked."+nflPlay.qb
+            var parts = [available(qb) ? qb:"pa.sack"]
+            if let i = p.tackler, nflPlay.defenders.indices.contains(i) {
+                let name = nflPlay.defenders[i]
+                if available("pa.sacker."+name) { parts = ["pa.sacker."+name] }
+                else if available(qb) && available("pa.by."+name) { parts.append("pa.by."+name) }
+            }
+            let loss = "pa.sackLoss."+String(-p.gained)
+            if available(loss) { parts.append(loss) }
+            announce(parts)
             return
         }
         let converted = mark >= m.exactLine && mark < 99.95
@@ -1141,7 +1403,8 @@ private extension CollegeAudio {
                 effect("fans."+String(attack),0.16)
             }
         } else if down == 4 {
-            if !p.handoff || !extra("fourthRunStop",rank:3) { call("turnover",rank:3) }
+            if p.outOfBounds && !p.caught { call("out4",rank:3) }
+            else if !p.handoff || !extra("fourthRunStop",rank:3) { call("turnover",rank:3) }
             effect("field.stopTalk",0.17)
             return
         } else if stopped && !p.outOfBounds {
@@ -1149,11 +1412,24 @@ private extension CollegeAudio {
             if p.impact != nil && side != home { reaction("fansHit") }
             else { effect(p.impact == nil ? "field.tackleTalk":"field.hitTalk",0.14) }
         }
-        if stopped || p.outOfBounds { nflPA(p,match:m,mark:mark,converted:converted) }
+        if !converted && p.outOfBounds && !p.caught && p.gained == 0 { call("outZero",rank:3) }
+        if stopped || p.outOfBounds {
+            nflPA(p,match:m,mark:mark,converted:converted)
+            if p.handoff && (-6 ... -1).contains(p.gained) { analysis("runLoss") }
+            else if p.caught {
+                if p.gained >= 30 && yardsAfterCatch(p) >= 20 { analysis("longYAC") }
+                else if contactAtRelease { analysis("throwHit") }
+                else if ["out1","out2"].contains(routeName(p)) { analysis("outRoute") }
+                else if routeName(p) == "drag" && (2...4).contains(p.scheme) &&
+                    [0,1,3].contains(p.carrier ?? -1) { analysis("dragZone") }
+            }
+        }
     }
 
     func nflFirst(_ p: PassingDrill,match m: Match,mark: Double,stopped: Bool) {
         let y = p.gained, spot = Int(mark.rounded())
+        if y >= 40 && mark >= 99 && call("close40",rank:3) { return }
+        if down == 4 && mark < 90 && call("fourthWon",rank:3) { return }
         if p.outOfBounds && p.handoff {
             if (20...39).contains(y) && atYard("out20",spot) { return }
             if (10...29).contains(y) && atYard("out10",spot) { return }
@@ -1171,6 +1447,18 @@ private extension CollegeAudio {
 
     func nflTackle(_ p: PassingDrill,match m: Match,mark: Double) {
         let y = p.gained, yard = Int(mark.rounded())
+        if (2...3).contains(down) && p.handoff && (1...9).contains(y) &&
+            m.exactLine < 100 && m.exactLine-mark <= 1 && call("runShort",rank:3) { return }
+        if let i = p.tackler, nflPlay.defenders.indices.contains(i) {
+            let suffix = "."+nflPlay.defenders[i]
+            if y < 0 && say(["play.loss"+suffix],rank:3) { return }
+            if y >= 0 && m.defenderStats(i,team:1-m.side).tackles == 0 &&
+                say(["play.firstStop"+suffix],rank:3) { return }
+            if m.quarter <= 3 && (1...4).contains(y) {
+                if p.handoff && down <= 2 && say(["play.runStop"+suffix],rank:3) { return }
+                if say(["play.stop"+suffix],rank:3) { return }
+            }
+        }
         if y < 0 {
             if !atYard("behind",yard) { call("loss",rank:3) }
             return
@@ -1204,6 +1492,9 @@ private extension CollegeAudio {
             if p.caught { actions.append("pa.complete."+nflPlay.targets[i]) }
             else if p.handoff { actions.append("pa.rush."+nflPlay.targets[i]) }
         } else if p.carrier == -1 && y > 0 { actions.append("pa.scramble."+nflPlay.qb) }
+        if !p.outOfBounds, let i = p.tackler, nflPlay.defenders.indices.contains(i) {
+            actions.append("pa.stop."+nflPlay.defenders[i])
+        }
         let base = (p.outOfBounds ? "pa.out.":"pa.tackle.")+String(distance)
         if yard < 50 { actions.append(base+".2") }
         actions.append(base+".1")
@@ -1292,9 +1583,36 @@ private extension CollegeAudio {
                 else if p.handoff || p.carrier == -1 { priorPlay = .run }
                 else { priorPlay = .none }
             }
+            if pro {
+                history.lastReceiver = !change && p?.caught == true ? nflPlay.runner(p?.carrier):nil
+                if made && old.quarter <= 2 && (p?.handoff == true || p?.carrier == -1) { history.runTD = true }
+                let turnover = p?.result == .pick || p?.result == .fumble
+                if turnover { history.clean = false }
+                if change || m.tryPlay {
+                    history.consecutiveTDs[side] = made ? history.consecutiveTDs[side]+1:0
+                }
+                let points = m.score[side]-old.score[side]
+                if old.quarter == 5 && old.otHalf == 0 && m.quarter == 5 && m.otHalf == 1 {
+                    history.otFirst = points == 3 ? "otField":(points == 0 ? (turnover ? "otSteal":"otStop"):nil)
+                }
+                if m.stage == .final, let kick, !kick.punt {
+                    let before = old.score[side]-old.score[1-side]
+                    if kick.outcome == .good && (-2...0).contains(before) && m.score[side] > m.score[1-side] {
+                        history.finish = "walkKick"
+                    } else if kick.outcome == .short && (-3 ... -1).contains(before) && old.quarter == 4 {
+                        history.finish = "finalShort"
+                    }
+                }
+                if points == 3 && Self.late(m) { history.shortFG = m.score[side]-m.score[1-side] }
+            }
             if let recap { previous[side] = recap }
+            else if pro && change { previous[side] = nil }
         }
         if change || old.tryPlay || m.tryPlay {
+            if pro {
+                history.lastReceiver = nil
+                if old.stage == .receive && m.stage != .scrimmage { history.shortFG = nil }
+            }
             drive = Drive(); priorPlay = .none
             newDrive = true; lastMiss = false; red = false
         }
@@ -1393,6 +1711,7 @@ private extension CollegeAudio {
         if spot.x > p.scrimmage+240 && !p.returning && p.coverage.allSatisfy({ $0.pos.x < spot.x-25 }) &&
             p.front.allSatisfy({ $0.rusher.pos.x < spot.x }) {
             snapState.daylight = true
+            if pro, let runner = nflPlay.runner(p.carrier), say(["play.breakaway."+runner],rank:2) { return }
             extra("breakaway",rank:2)
         } else if !room && p.coverage.allSatisfy({ ($0.pos-spot).length > 110 }) {
             room = true; call("room")
@@ -1481,6 +1800,7 @@ extension CollegeAudio {
     func skippedSnap(_ old: Match,_ m: Match) {
         guard game else { return }
         previous = [nil,nil]; drive = Drive()
+        if pro { history = NFLHistory() }
         drive.valid = old.side != m.side || m.stage == .receive || m.otHalf != old.otHalf
         context = nil; priorPlay = .none; lastPlayTD = false; afterFourthStop = false
         newDrive = true; red = false; lastMiss = false; closingMiss = false
@@ -1898,11 +2218,12 @@ extension CollegeAudio {
         test.enter(.nfl)
         let proGroups = test.catalog.groups
         let proIDs = Set(proGroups.values.flatMap { $0 })
-        precondition(proGroups.count == 3207 && proGroups.values.allSatisfy { !$0.isEmpty && Set($0).count == $0.count })
-        precondition(proIDs.count == 8992 && proIDs == Set(test.catalog.samples.keys))
+        precondition(proGroups.count == 5508 && proGroups.values.allSatisfy { !$0.isEmpty && Set($0).count == $0.count })
+        precondition(proIDs.count == 12936 && proIDs == Set(test.catalog.samples.keys))
         precondition(proIDs.isDisjoint(with:ids) && proGroups["menu"] == nil && proGroups["title"] == nil)
         for i in NFL.ids {
             for key in ["call.score","call.sack","call.firstTackle","call.winTeam","fans",
+                        "call.venue","call.q2Team","call.q3Team","call.goodnight",
                         "pa.first","pa.homeTD","pa.awayTD","pa.homePick","pa.awayPick","pa.winner","pa.loser"] {
                 precondition(test.available(key+"."+String(i)),key+" missing for "+String(i))
             }
@@ -1939,6 +2260,58 @@ extension CollegeAudio {
         test.setKick(attempt,match:nflMatch)
         test.meterTap(attempt)
         precondition(test.last["meter.ready"] != nil && test.last["meter.lock"] != nil)
+        precondition(test.nflPlay.defenders.count == 11)
+        precondition(test.nflPlay.defenders[7] == NFLPlay.key(dolphins.starters[11]))
+        precondition(test.nflPlay.runner(-1) == "joshallen" && test.nflPlay.runner(5) == nil)
+        var variants = Set<String>()
+        for (detail,count) in [("endCatch",4),("shortScore",1),("breakScore",6)] {
+            let key = "extra."+detail
+            precondition(proGroups[key]?.count == count)
+            for _ in 0..<count {
+                test.nflScore(id:900001,detail:detail,alternate:true)
+                variants.insert(test.last[key]!)
+            }
+        }
+        precondition(test.last["ref.score"] == "MDN245153" && test.effects["ref.score"] != nil)
+        precondition(variants.count == 11)
+        precondition(test.scoreParts([21,21]) == ["pa.tied.21"] && test.scoreParts([52,52]) == ["pa.tiedAny"])
+        var tied = nflMatch
+        tied.score = [7,10]
+        var level = tied
+        level.score = [10,10]
+        precondition(test.nflFieldGoal(tied,level) == "call.kickScore.10.10")
+        test.clearSpeech()
+        var clock = nflMatch
+        clock.quarter = 4
+        clock.clock = 9
+        test.timeout(1,match:clock)
+        precondition(test.last["call.stopClock.9"] == "MDN164414")
+        test.clearSpeech()
+        var goal = nflMatch
+        goal.line = 100
+        goal.ball = 93
+        goal.downs = 2
+        test.lastMiss = true
+        test.lineup(goal,players:bills,returning:false,formation:1,defense:dolphins)
+        precondition(test.last["call.missGoal2"] == "MDN083829")
+        test.clearSpeech()
+        test.lastMiss = false
+        var openingDrive = nflMatch
+        openingDrive.downs = 1
+        test.newDrive = true
+        test.previous[0] = "lastPunt"
+        test.lineup(openingDrive,players:bills,returning:false,formation:1,defense:dolphins)
+        precondition(test.last["call.lastPunt"] != nil)
+        test.skippedSnap(openingDrive,nflMatch)
+        precondition(test.previous[0] == nil && !test.history.tracked)
+        test.clearSpeech()
+        test.offensiveChange()
+        precondition(test.last["call.change"] != nil)
+        test.nflFollow("call.goodbye")
+        test.snap(PassingDrill(live:true,yard:25,contest:true))
+        precondition(test.pending.isEmpty)
+        test.nflScore(id:900001,detail:"shortScore",alternate:false)
+        precondition(test.last["call.shortScore.900001"] != nil)
         test.nflScore(id:900001,detail:nil)
         precondition(test.last["call.score.900001"] != nil && test.last["band.900001"] != nil)
         test.announce(test.scoreParts([20,14]))
@@ -1952,6 +2325,7 @@ extension CollegeAudio {
         nflMatch.score = [20,14]
         test.final(nflMatch)
         precondition(test.scene == .nflPostgame && !test.live && test.last["call.winTeam.900000"] != nil)
+        precondition(test.available("pa.tied.21") && test.available("call.q2Team.900000"))
         test.enter(.exhibition)
         precondition(!test.available("call.score.900000") && test.available("call.score.141"))
         precondition(test.voice == nil && test.pa == nil && test.banks.isEmpty)
