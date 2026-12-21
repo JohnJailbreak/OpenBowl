@@ -1,6 +1,6 @@
 # Heisman 27 porting notes
 
-**Current release** — [Heisman 27 0.24.0, build 90.1](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-90.1) (bundle 26).
+**Current release** — [Heisman 27 0.25.0, build 92.1](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-92.1) (bundle 27).
 
 Read this before starting a session. Update it at the end of every session, including sessions that leave a bug unresolved. See [AGENTS.md](AGENTS.md).
 
@@ -149,11 +149,13 @@ The gameplay checks also run scripted Texas–Florida State and Denver–Pittsbu
 
 ## Session log
 
-### December 21, 2026 · Heisman 27 0.25.0 · NFL Exhibition audio expansion · bundle 27
+### December 21, 2026 · Heisman 27 0.25.0 · NFL Exhibition audio expansion · build 92.1 · bundle 27
 
-- Selected 4,138 more records from all 19 M27 ZIPs, adding 3,944 distinct takes to the original 12 banks for a total of 12,936 recordings across 5,508 groups. Preserve the original selection on rebuild. The catalog and new banks are in Sources/NFLAudio. College audio, menu assets and the rules of play are unchanged.
+- Selected 4,138 more records from all 19 M27 ZIPs, adding 3,944 distinct takes in seven new banks alongside the original 12 for a total of 12,936 recordings across 5,508 groups. Preserve the original selection on rebuild. The catalog and new banks are in Sources/NFLAudio. College audio, menu assets and the rules of play are unchanged.
 - NFLPlay uses active depth charts and the actual deflector and tackler slots. Match state selects first touches, return spots, drives, quarter changes, field goals, PATs, overtime and the final sign-off. NFLHistory resets on a new game or simulated snap. The next snap, mute and scene changes clear unfinished speech. The three extra touchdown pools and referee signal now run through NFL scoring.
-- Checked archive and selected-member hashes, packet boundaries, group references, duplicates and preservation of the base catalog. Added simulator checks for the eleven alternate touchdown takes, referee signal, names, tied scores, interrupting queued audio and league isolation. The branch workflow will run compilation, gameplay and the phone simulator.
+- Verified the ZIPs and selected members, excluded six silent cadence files and decoded all 4,138 selected encodes to PCM. Checked packet ranges, references and duplicate handling. Rebuilding from the verified archives with the encoder cache reproduced all 19 banks and the catalog byte for byte.
+- [Branch 91.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/50902405108) at d67b31b passed the Swift gameplay and full-season checks, iOS compilation and iPhone simulator tests. The simulator opened all 12,936 NFL recordings and checked the eleven touchdown variants, referee signal, defender mapping, tied scores, late timeouts, goal-to-go, drive memory, snap cancellation and league isolation.
+- Merged [PR #26](https://github.com/JohnJailbreak/OpenBowl/pull/26) as 2e75c07. [Main 92.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/50906275684) passed its checks and published the [unsigned IPA](https://github.com/JohnJailbreak/OpenBowl/releases/tag/build-92.1). The release tag points to the merge. Verified artifact digests, ZIPs, arm64, bundle ID and version. All 277 files inside the main IPA match the branch payload. All 20 NFL resources match the committed files. The 12 original NFL banks and 83 College and menu resources match build 90.1 byte for byte. IPA size is 409,980,040 bytes with SHA-256 `6c84fd5ed0ea190c0ad3976dba1eccd541f877386920b46ec60e9364df777062`.
 - No real-device listening yet. Check booth and PA balance in a home and neutral game, fast snaps, turnovers, kick attempts, overtime, mute and changing leagues on an iPhone. Fallbacks remain where a roster or situation is unmatched. Penalties, reviews, onside recoveries, fake kicks and other unsupported play events do not trigger speculative calls.
 
 ### December 21, 2026 · Heisman 27 0.24.0 · NFL Exhibition audio · build 90.1 · bundle 26
