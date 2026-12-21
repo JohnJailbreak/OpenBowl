@@ -642,9 +642,13 @@ extension Desk {
         }
     }
     private func matchAudio(sim: Bool) -> CollegeAudio.Scene {
-        guard !linked, exhibitionLeague == .college, practiceSession == nil, fieldTest == nil,
+        guard !linked, practiceSession == nil, fieldTest == nil,
               !sim, humans.contains(true) else { return .other }
-        return .exhibition
+        switch exhibitionLeague {
+        case .college: return .exhibition
+        case .nfl: return .nfl
+        case .highSchool: return .other
+        }
     }
     func newGame(_ resume: Match? = nil,sim: Bool = false) {
         Audio.shared.college.enter(matchAudio(sim:sim))
@@ -922,7 +926,8 @@ extension Desk {
     }
     private func confirmPlay() {
         liveHUD()
-        Audio.shared.college.lineup(match,players:DepthChart(rosters[match.side]),returning:false,formation:scene.result.formation)
+        Audio.shared.college.lineup(match,players:DepthChart(rosters[match.side]),returning:false,
+                                    formation:scene.result.formation,defense:DepthChart(rosters[1-match.side]))
     }
     func snap(returning: Bool = false,change: Bool = true,decision: Bool = false) {
         let context = match.playContext
@@ -981,7 +986,7 @@ extension Desk {
             "arm=\(ratings[1]) accuracy=\(ratings[0]) speed=\(pace) \(match.diagnosticState)")
         liveHUD()
         if change && !decision {
-            Audio.shared.college.lineup(match,players:offense,returning:returning,formation:model.formation)
+            Audio.shared.college.lineup(match,players:offense,returning:returning,formation:model.formation,defense:defense)
         }
     }
     // Compact 640 x 56 layout seen in the phone recording. Keep the
@@ -1674,7 +1679,7 @@ extension Desk {
                 Audio.shared.college.kickContact(k.punt,down:match.downs)
             }
             if old == .flight && k.phase == .returning {
-                Audio.shared.college.puntReturn()
+                Audio.shared.college.puntReturn(spot:Int(((2300-k.landing.x)/20).rounded()))
             }
         }
         kickState = k; scene.specialFrame(k); layer.setNeedsDisplay()
@@ -1924,10 +1929,13 @@ extension Desk {
             self.linked = true
             precondition(self.matchAudio(sim:false) == .other)
             self.linked = false
-            for league in [ExhibitionLeague.nfl, .highSchool] {
-                self.exhibitionLeague = league
-                precondition(self.matchAudio(sim:false) == .other)
-            }
+            self.exhibitionLeague = .nfl
+            precondition(self.matchAudio(sim:false) == .nfl && self.matchAudio(sim:true) == .other)
+            self.linked = true
+            precondition(self.matchAudio(sim:false) == .other)
+            self.linked = false
+            self.exhibitionLeague = .highSchool
+            precondition(self.matchAudio(sim:false) == .other)
             self.exhibitionLeague = .college
             grab("01-title"); tap("Tap to start"); grab("02-home")
             precondition(sound.scene == .menu && !sound.live)
@@ -2758,6 +2766,7 @@ final class KickLayer: UIView {
         finger = touch; origin = touch.location(in:self)
         anchor = .zero; previous = k.heading; began = touch.timestamp; travel = 0
         if k.phase == .power { desk.kickState?.holdingPower = true }
+        Audio.shared.college.meterTap(k)
         desk.kickState?.tap(p)
         if let k = desk.kickState {
             GameDiagnostics.shared.event("INPUT","kick tick=\(k.ticks) phase=\(k.phase) power=\(k.power) aim=\(k.aim) selected=\(k.selected)")

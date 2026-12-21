@@ -1,5 +1,14 @@
 # Heisman 27 release notes
 
+## 0.24.0
+
+### NFL Exhibition audio
+
+- Added 8,992 offline recordings for NFL Exhibition. All 32 teams have calls for touchdowns, sacks, first downs and wins.
+- Hear the quarterback at the line, the booth call a catch or interception by name, and the PA announce the spot and score. The game uses a general call when a player recording is unavailable.
+- Listen for home chants, stadium traditions, field chatter, tackles, crowd swells, wind and rain. The kick meter has new sounds for punts, field goals and extra points.
+- Kept the menu playlist and College Exhibition recordings. The speaker button controls the mix. High school, Dynasty, Career, practice and full-game simulations stay silent during gameplay.
+
 ## 0.23.0
 
 ### College Exhibition audio

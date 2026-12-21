@@ -1,13 +1,27 @@
 # Heisman 27 audio
 
-The game plays offline. Xcode copies [CollegeAudio](../Sources/CollegeAudio) as one resource folder. This directory contains the recording index and build tools and stays outside the app.
+The game plays offline. Xcode copies [CollegeAudio](../Sources/CollegeAudio) and [NFLAudio](../Sources/NFLAudio) as independent resource folders. This directory contains the recording index and build tools and stays outside the app.
 
 - **CFB27_Search.csv.gz** contains all 106,967 source rows. Each clip ID points to a ZIP and a member path. Use event, team, active channel and situation fields together. Automatic transcripts can mishear team names and numbers.
 - **archives.json** identifies the 19 original ZIPs by size, clip count and SHA-256. The project owner keeps those ZIPs separately.
 - **selection.json** lists each active group and its source IDs. School selectors use Heisman team IDs. Other suffixes identify counts, scores, yards or downs. The school mappings use the archive's team labels and the band selections for `Touchdown_First`. Two schools share a band clip.
 - **import_audio.py** searches the index with Python 3. It accepts the canonical ZIP names and the supplied filenames ending in `(1).zip`. Rebuilding requires FFmpeg with Opus input and AAC output. The checked-in app resources are ready for a normal Xcode build.
 
-## Find recordings
+## NFL Exhibition
+
+The supplied M27 search table lists 269,369 recordings across 19 archives. [nfl-archives.json](nfl-archives.json) records ZIP fingerprints. [nfl-selection.json](nfl-selection.json) maps the 3,207 playback groups to 9,209 selected source IDs. The importer reduces identical encodes to 8,992 distinct clips, each stored once. A shuffle group contains at most one copy of a take. Keep the original ZIPs and full search table outside the repository.
+
+Rebuild from the ZIPs with Python 3.11 or newer and FFmpeg. The importer accepts filenames ending in M27_01.zip through M27_19.zip, including upload prefixes.
+
+```sh
+python3 AudioArchive/import_nfl.py --archives "$M27_DIR" --verify --output /tmp/nfl-audio
+```
+
+The importer checks each selected member against its ZIP's `clips.csv` SHA-256. The optional `--verify` flag also verifies all 19 ZIPs. Use a fresh output directory, then replace `Sources/NFLAudio` together. A normal Xcode build needs only the checked-in banks and catalog. Each bank holds up to 10 MiB of individually playable AAC files. Speech and field sounds use 24 kHz mono at 36 kb/s. Stereo beds, music and chants use 32 kHz at 72 kb/s. Only non-dialogue is shortened. Use the same FFmpeg version and settings for byte comparisons.
+
+The NFL scene uses only MDN IDs. It has no title music or shared school fallback. The catalog uses Heisman club IDs 900000 through 900031. Player keys use the letters of the active athlete's lowercased name. Separate groups cover 24 quarterback voices at the line, named plays, team calls, the PA and local stadium sounds. A club without its own song can use a stadium effect or a chant at home. Neutral venues skip the host's celebration. A voice or yardage call can be omitted when the data doesn't establish a match. The collection also includes unselected material such as other game modes, licensed playlists, penalties, historical milestones, calibration tracks and incomplete phrases.
+
+## Find college recordings
 
 Run these commands at the repository root. The search matches every term, ignoring case, and requires only the compressed index.
 
@@ -32,11 +46,11 @@ Edit the selection after checking the audio and its context. Build into a clean 
 
 ## Playback
 
-The title loops until Tap to Start. The menu shuffles 57 full songs and uses a recorded button sound. The speaker button controls the mix. The iOS playback category allows sound in Silent Mode and leaves output volume to the device. The field mix starts only for interactive College Exhibition. Muting, pausing and exiting stop field audio. Replays skip live triggers.
+The title loops until Tap to Start. The menu shuffles 57 full songs and uses a recorded button sound. The speaker button controls the mix. The iOS playback category allows sound in Silent Mode and leaves output volume to the device. The field mix starts only for interactive College or NFL Exhibition. Muting, pausing and exiting stop field audio. Replays skip live triggers.
 
-The 8,296 recordings occupy about 214 MiB, including songs. Long tracks stream independently. Each short cue is a complete AAC M4A file inside one of 24 banks. Look up the bank, byte offset and length in `catalog.json`. Each bank is at most 10 MiB. The builder selects active channels, folds crowd and chant channels into stereo, mixes isolated analyst microphones, trims quiet lead-ins and fades excerpts. The original booth uses 24 kHz AAC at 40 kb/s. PA and additional dialogue use 24 kHz AAC at 36 kb/s. The four `extra` banks contain situational cues and the three takes for `call.bigFirst`. The four `spot` banks add yard lines, down and distance, sideline calls, fumbles and rivalry winners. This keeps the other banks unchanged. Music uses stereo AAC at 112 kb/s.
+The 8,296 college and menu recordings occupy about 214 MiB, including songs. Long tracks stream independently. Each short cue is a complete AAC M4A file inside one of 24 banks. Look up the bank, byte offset and length in `catalog.json`. Each bank is at most 10 MiB. The builder selects active channels, folds crowd and chant channels into stereo, mixes isolated analyst microphones, trims quiet lead-ins and fades excerpts. The original booth uses 24 kHz AAC at 40 kb/s. PA and additional dialogue use 24 kHz AAC at 36 kb/s. The four `extra` banks contain situational cues and the three takes for `call.bigFirst`. The four `spot` banks add yard lines, down and distance, sideline calls, fumbles and rivalry winners. This keeps the other banks unchanged. Music uses stereo AAC at 112 kb/s.
 
-## How calls are selected
+## How college calls are selected
 
 [CollegeAudio.swift](../Sources/CollegeAudio.swift) implements the applicable situations from *CFB 27 – Commentary and Play Calls*. Its 333 examples are suggestions. A call needs a matching recording and an event the game can verify. For example, the game has no penalty or replay-review decision to announce. The source index includes alternate takes and fragments, so playing every file in a category could announce an incorrect result.
 
