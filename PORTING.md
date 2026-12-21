@@ -153,6 +153,7 @@ The gameplay checks also run scripted Texas–Florida State and Denver–Pittsbu
 
 - Added an independent NFL bank set with 8,992 distinct clips in 3,207 groups. Removed identical audio from the 9,209 source IDs before packing or shuffling. Linked named plays to the active depth chart and the stadium mix to the selected venue. Reused the existing speech priorities, timeout cancellation, playback category, mute control and final-score timing.
 - Checked the search index against the contents of all 19 ZIPs, verified archive and selected member hashes, and checked the packed ranges against the AAC files. Added native checks for catalog isolation, playback, cadence, club coverage, special teams, stopping and final scores.
+- [Branch 88.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/50788818720) passed the Swift gameplay and season checks. Xcode found an invalid collection check on the custom Deflections type. Changed it to use the stored count and explicitly discarded the optional spot-call result.
 - The release above remains current during branch testing. Native compilation and simulator results follow in the release check. On an iPhone, compare the booth, PA, cadence, contact and crowd levels with headphones and speakers. Try a neutral game, rapid snaps, mute, pause and a league switch. Some unconfirmed events have no line.
 
 ### December 20, 2026 · Heisman 27 0.23.0 · Situational audio · build 87.1 · bundle 25

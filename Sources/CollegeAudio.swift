@@ -1032,7 +1032,7 @@ private extension CollegeAudio {
         if m.downs == 4 { call("fourthMiss",rank:3); return }
         let detail: String?
         if p.defenseTip { detail = "swatted" }
-        else if !p.deflections.isEmpty { detail = "tipped" }
+        else if p.deflections.count > 0 { detail = "tipped" }
         else if p.threwAway { detail = "discard" }
         else if contactAtRelease { detail = "contactMiss" }
         else if p.crowdDrop {
@@ -1191,7 +1191,7 @@ private extension CollegeAudio {
             if (7...9).contains(y) && atYard("rush7",yard) { return }
             if y <= 9 && extra(y <= 3 ? "rushSmall":(y <= 6 ? "rushMed":"rushGood"),rank:3) { return }
         }
-        atYard("mark",yard)
+        _ = atYard("mark",yard)
     }
 
     // Select only complete announcements. A spot tagged "own" cannot play on
