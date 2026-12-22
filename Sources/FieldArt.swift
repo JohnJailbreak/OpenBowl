@@ -178,19 +178,19 @@ final class FieldArt {
     }
 
     #if DEBUG && targetEnvironment(simulator)
+    static func rgba(_ image: UIImage) -> Data {
+        let info = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        let cg = image.cgImage!
+        let c = CGContext(data:nil,width:cg.width,height:cg.height,bitsPerComponent:8,
+                          bytesPerRow:cg.width*4,space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:info)!
+        c.draw(cg,in:CGRect(origin:.zero,size:image.size))
+        return Data(bytes:c.data!,count:cg.width*cg.height*4)
+    }
     // Compare the buffered path with the original one-pixel fills in a
     // common color space. This includes the mask, transparency and row order.
     static func checkSprites() {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        let info = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
-        func rgba(_ image: UIImage) -> Data {
-            let cg = image.cgImage!
-            let c = CGContext(data:nil,width:cg.width,height:cg.height,bitsPerComponent:8,
-                              bytesPerRow:cg.width*4,space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:info)!
-            c.draw(cg,in:CGRect(origin:.zero,size:image.size))
-            return Data(bytes:c.data!,count:cg.width*cg.height*4)
-        }
         var oldTime = 0.0, newTime = 0.0, total = 0
         let kits: [[Int]?] = [nil,nil,Campus.team(141).kits[0],Campus.team(35).kits[1],
                               Campus.team(900004).kits[0],Campus.team(10001).kits[1]]

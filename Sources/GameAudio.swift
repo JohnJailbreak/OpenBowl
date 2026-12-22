@@ -6,11 +6,10 @@ final class Audio {
     static let shared = Audio()
     let college = CollegeAudio()
     private var active = true
-    var enabled: Bool {
-        get { !UserDefaults.standard.bool(forKey:"muted") }
-        set {
-            UserDefaults.standard.set(!newValue,forKey:"muted")
-            college.setAudible(newValue && active)
+    var enabled = !UserDefaults.standard.bool(forKey:"muted") {
+        didSet {
+            UserDefaults.standard.set(!enabled,forKey:"muted")
+            college.setAudible(enabled && active)
         }
     }
     private init() {

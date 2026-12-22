@@ -8,6 +8,7 @@ import AVFoundation
 @main
 struct NativePassApp: App {
     init() {
+        if !UserDefaults.standard.bool(forKey:"muted") { CollegeAudio.preloadCatalog(nfl:false) }
         for bytes in [Pack.operatorFont,FieldArt.resources["PixelPurl.ttf"]!,FieldArt.resources["ByteBounce.ttf"]!] {
             if let provider = CGDataProvider(data:bytes as CFData), let font = CGFont(provider) {
                 CTFontManagerRegisterGraphicsFont(font,nil)
@@ -57,13 +58,29 @@ struct Slot: Codable {
     var match: Match?
 }
 
-struct Storage {
-    static let root = FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0]
-    static func url(_ id: Int) -> URL { root.appendingPathComponent("NativePass-\(id+1).json") }
-    static func read(_ id: Int) -> Slot? {
+// All disk operations and the one-shot launch snapshot belong to this
+// serial queue. Only Desk's main-thread copy is ever used for play or UI.
+final class Storage: @unchecked Sendable {
+    private let queue = DispatchQueue(label:"NativePass.slots",qos:.userInitiated)
+    private let root: URL
+    private var initial: [Slot?]?
+    init(root: URL = FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0]) {
+        self.root = root
+    }
+    func preload() {
+        queue.async { self.initial = (0..<10).map(self.read) }
+    }
+    func loadSlots() -> [Slot?] {
+        queue.sync {
+            defer { initial = nil }
+            return initial ?? (0..<10).map(read)
+        }
+    }
+    private func url(_ id: Int) -> URL { root.appendingPathComponent("NativePass-\(id+1).json") }
+    private func read(_ id: Int) -> Slot? {
         guard FileManager.default.fileExists(atPath:url(id).path) else { return nil }
         do {
-            let file = try decode(Data(contentsOf:url(id)),career:id>=5)
+            let file = try Self.decode(Data(contentsOf:url(id)),career:id>=5)
             GameDiagnostics.shared.event("SAVE","read slot=\(id+1) inGame=\(file.match != nil)")
             return file
         } catch {
@@ -98,11 +115,67 @@ struct Storage {
         }
         return file
     }
-    static func write(_ slot: Slot,_ id: Int) throws {
+    private func write(_ slot: Slot,_ id: Int) throws {
+        initial = nil
+        let start = ProcessInfo.processInfo.systemUptime
         try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
         try JSONEncoder().encode(slot).write(to:url(id),options:.atomic)
-        GameDiagnostics.shared.event("SAVE","wrote slot=\(id+1) inGame=\(slot.match != nil)")
+        let ms = (ProcessInfo.processInfo.systemUptime-start)*1000
+        GameDiagnostics.shared.event("SAVE","wrote slot=\(id+1) inGame=\(slot.match != nil) writeMs=\(GameDiagnostics.number(ms))")
     }
+    func save(_ slot: Slot,_ id: Int,failed: @escaping @MainActor (Error) -> Void) {
+        queue.async {
+            do { try self.write(slot,id) }
+            catch { DispatchQueue.main.async { failed(error) } }
+        }
+    }
+    // Each synchronous operation follows all already submitted checkpoints.
+    // No write completion ever replaces a newer in-memory slot.
+    func exportURL(_ id: Int) -> URL { queue.sync { url(id) } }
+    func replace(_ slot: Slot,_ id: Int) throws { try queue.sync { try write(slot,id) } }
+    func remove(_ id: Int) throws {
+        try queue.sync {
+            initial = nil
+            try FileManager.default.removeItem(at:url(id))
+        }
+    }
+    func flush() { queue.sync {} }
+
+    #if DEBUG && targetEnvironment(simulator)
+    static func checkSnapshots() throws {
+        let fm = FileManager.default, dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at:dir) }
+        let test = Storage(root:dir)
+        var file = Slot(program:Program(school:141,name:"Test"),match:Match())
+        let career = Slot(program:Program(school:10001,name:"Test"),match:nil)
+        try test.replace(file,0)
+        try test.replace(career,9)
+        test.preload()
+        let loaded = test.loadSlots()
+        precondition(loaded.count == 10 && loaded.compactMap { $0 }.count == 2)
+        precondition(loaded[9]?.program.career == true && loaded[0]?.match?.clock == 120)
+        for clock in (101...112).reversed() {
+            file.match?.clock = clock
+            file.program.credits = clock
+            test.save(file,0) { _ in preconditionFailure("Checkpoint failed") }
+        }
+        file.match = nil
+        file.program.credits = 100
+        let bytes = try Data(contentsOf:test.exportURL(0))
+        let exported = try decode(bytes,career:false)
+        precondition(exported.match?.clock == 101 && exported.program.credits == 101)
+        precondition((try? decode(bytes,career:true)) == nil)
+        test.save(file,0) { _ in preconditionFailure() }
+        try test.replace(exported,0)
+        test.flush()
+        precondition(test.loadSlots()[0]?.match?.clock == 101)
+        test.preload()
+        test.save(file,0) { _ in preconditionFailure() }
+        try test.remove(0)
+        test.flush()
+        precondition(test.loadSlots()[0] == nil && !fm.fileExists(atPath:test.exportURL(0).path))
+    }
+    #endif
 }
 
 let navy = 0x05316e, gold = 0xffd23f, sand = 0xb59f65, dim = 0xa8bac2, white = 0xffffff
@@ -152,9 +225,10 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
     let pitch = SKView(frame:box(0,0,480,270))
     let scene = FieldScene(size:CGSize(width:480,height:270))
     let cover = UIImage(data:Pack.cover)!
-    let atlas = UIImage(data:Pack.marks)!.cgImage!
+    private lazy var atlas = UIImage(data:Pack.marks)!.cgImage!
     var prefs = (UserDefaults.standard.data(forKey:"options").flatMap { try? JSONDecoder().decode(Preferences.self,from:$0) }) ?? Preferences()
-    var slots = (0..<10).map(Storage.read)
+    let storage = Storage()
+    lazy var slots = storage.loadSlots()
     var current = 0, importIndex = 0
     var program: Program!
     var linked = false, drill = false, againstCPU = false, defensive = false
@@ -168,7 +242,15 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
     var lastCarrier: Int?
     var stopAtWhistle = false
     var resumeMessage: (() -> Void)?
-    var phaseButton: UIView?, scoreLabel: UILabel?, snapBar: UIView?
+    var phaseButton: UIView?, snapBar: UIView?
+    var scoreLabel: UILabel? { didSet { shownSeconds = nil } }
+    private var shownSeconds: Int?
+    func showClock(_ seconds: Int) {
+        guard let scoreLabel, seconds != shownSeconds else { return }
+        shownSeconds = seconds
+        let time = String(format:"%d:%02d",seconds/60,seconds%60)
+        if scoreLabel.text != time { scoreLabel.text = time }
+    }
     var passed = false, timer: Timer?, meterStart = 0.0
     var setupName = "", starCount = 3, favorite = 64
     var newSchool = 141, isSenior = false
@@ -199,6 +281,7 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
         removeLogCopy()
         recordEnvironment()
         titlePage()
+        storage.preload()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-OfflineSmoke") { smoke() }
         #endif
@@ -207,8 +290,10 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
         Audio.shared.setActive(false)
         GameDiagnostics.shared.event("APP","resign playing=\(playing) inGame=\(inGame)")
         if playing && !scene.endPlay { pausePage() }
+        storage.flush()
     }
     @objc private func backgrounded() {
+        storage.flush()
         GameDiagnostics.shared.event("APP","background")
         GameDiagnostics.shared.flush()
     }
@@ -269,8 +354,11 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
     func save(_ match: Match? = nil) {
         guard let p = program else { return }
         let file = Slot(program:p,match:match)
-        do { try Storage.write(file,current); slots[current] = file }
-        catch { GameDiagnostics.shared.failure("save.write",error); notify("SAVE FAILED","Your changes are still in memory. Check available device storage.") }
+        slots[current] = file
+        storage.save(file,current) { [weak self] error in
+            GameDiagnostics.shared.failure("save.write",error)
+            self?.notify("SAVE FAILED","Your changes are still in memory. Check available device storage.")
+        }
     }
     func notify(_ title: String,_ body: String,_ ok: String = "OK", _ done: (() -> Void)? = nil) {
         let a = UIAlertController(title:title,message:body,preferredStyle:.alert)

@@ -5,6 +5,8 @@
 ### iPhone performance
 
 - Prepare fewer images at launch and when changing uniforms. Reuse team graphics, player animations and scoreboards.
+- Load the field and crowd together. Reuse short sound effects and open footstep recordings during setup.
+- Save Dynasty and Career checkpoints in the background. Export, import and reset wait for pending saves.
 - Redraw less of the screen during kicks and menu presses. Reduce repeated work while players move on the field.
 - Keep the existing controls, graphics, game rules, timing, audio library and save format.
 

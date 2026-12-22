@@ -471,7 +471,7 @@ extension Desk {
                     c.key("RESET",box(393,y,67,26),0x96313a) {
                         self.notify("Reset slot \(row+1)?","This erases this save on this device.","Reset") {
                             do {
-                                try FileManager.default.removeItem(at:Storage.url(i)); self.slots[i] = nil; self.slotPage(senior,true)
+                                try self.storage.remove(i); self.slots[i] = nil; self.slotPage(senior,true)
                             } catch { self.notify("RESET FAILED",error.localizedDescription) }
                         }
                     }
@@ -549,7 +549,7 @@ extension Desk {
         }
     }
     func exportSave(_ i: Int) {
-        let u = Storage.url(i)
+        let u = storage.exportURL(i)
         let picker = UIDocumentPickerViewController(forExporting:[u],asCopy:true)
         present(picker,animated:true)
     }
@@ -566,7 +566,7 @@ extension Desk {
         guard let url = urls.first, slots[importIndex] == nil else { return }
         do {
             let slot = try Storage.decode(Data(contentsOf:url),career:importCareer)
-            try Storage.write(slot,importIndex); slots[importIndex] = slot; slotPage(importCareer,true)
+            try storage.replace(slot,importIndex); slots[importIndex] = slot; slotPage(importCareer,true)
         } catch { GameDiagnostics.shared.failure("save.import",error); notify("IMPORT FAILED","Choose a Heisman 27 or NativePass JSON save for the selected mode.") }
     }
     func openSlot(_ i: Int) {
@@ -675,6 +675,7 @@ extension Desk {
         if (page+1)*12<all.count { key("NEXT",box(317,232,85,28)) { self.highSchoolList(all,group,page+1,back:back,done:done) } }
     }
     private func selectLeague(_ league: ExhibitionLeague) {
+        if league == .nfl && Audio.shared.enabled { CollegeAudio.preloadCatalog(nfl:true) }
         exhibitionLeague = league
         teams = league.matchup
         kits = [1,0]; stadiumID = 1

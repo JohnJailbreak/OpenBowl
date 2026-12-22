@@ -1397,8 +1397,7 @@ extension Desk {
         if !match.ot && !match.tryPlay {
             let t = max(0,match.clock-scene.elapsed)
             if t == 0 { clockButton?.removeFromSuperview() }
-            let time = String(format:"%d:%02d",t/60,t%60)
-            if scoreLabel?.text != time { scoreLabel?.text = time }
+            showClock(t)
         }
         if scene.endPlay {
             timer?.invalidate(); timer = nil
@@ -1449,7 +1448,7 @@ extension Desk {
                 taken = self.stopAtWhistle ? 0:Match.runoff(at:elapsed)
             }
             let seconds = max(0,whistle-taken)
-            self.scoreLabel?.text = String(format:"%d:%02d",seconds/60,seconds%60)
+            self.showClock(seconds)
             if seconds == 0 { self.clockButton?.removeFromSuperview() }
         }
         let finish: () -> Void = { [weak self] in
@@ -1661,7 +1660,6 @@ extension Desk {
     }
     private func stepKick() {
         guard var k = kickState, let layer = kickView else { return }
-        let previous = k.phase
         if k.puntNotice != nil { meterStart = CACurrentMediaTime(); return }
         let now = CACurrentMediaTime()
         if now-meterStart > 0.2 {
@@ -1693,12 +1691,11 @@ extension Desk {
                 Audio.shared.college.puntReturn(spot:Int(((2300-k.landing.x)/20).rounded()))
             }
         }
-        kickState = k; scene.specialFrame(k)
-        layer.refresh(k,previous:previous)
+        kickState = k; scene.specialFrame(k,updatingPower:true)
+        layer.refresh(k)
         if !match.tryPlay && !match.ot && k.liveTicks > 0 {
             let seconds = max(0,match.clock-(k.punt ? k.liveTicks/60:min(4,k.liveTicks/60)))
-            let time = String(format:"%d:%02d",seconds/60,seconds%60)
-            if scoreLabel?.text != time { scoreLabel?.text = time }
+            showClock(seconds)
         }
         if k.phase == .flight { snapBar?.removeFromSuperview(); snapBar = nil }
         if k.phase != .power { phaseButton?.removeFromSuperview(); phaseButton = nil }
@@ -1930,6 +1927,7 @@ extension Desk {
                 precondition(b.frame == expected && b.isEnabled == enabled,name)
                 if enabled {
                     precondition(self.board.hitTest(CGPoint(x:expected.midX,y:expected.midY),with:nil) === b,name)
+                    self.menuCanvas?.checkPress(b)
                 } else {
                     precondition(b.allControlEvents.isEmpty,name)
                 }
@@ -2487,11 +2485,13 @@ extension Desk {
                     precondition(!self.defensive && self.phaseButton?.accessibilityLabel == "Change Play")
                     precondition(self.scene.leftward)
                     grab("10-field")
+                    self.scene.checkReadyLineup()
                     self.prefs.scheme = 0
                     self.match.side = 1; self.advance()
                     DispatchQueue.main.asyncAfter(deadline:.now()+0.45) {
                         precondition(self.defensive && self.scene.preSnap && self.phaseButton?.window != nil)
                         self.scene.validateSprites(); grab("11-defense")
+                        self.scene.checkReadyLineup()
                         precondition(self.phaseButton?.bounds.width == 100)
                         self.coverageBar(true); grab("15-coverage")
                         let bar = self.phaseButton!
@@ -2502,6 +2502,7 @@ extension Desk {
                         self.match.series(28); self.match.broadcast = .espn; self.kick(true)
                         DispatchQueue.main.asyncAfter(deadline:.now()+0.5) {
                             grab("12-punt")
+                            self.kickView!.checkRedraws()
                             self.kickState?.power = 41; self.kickState?.tap()
                             precondition(self.kickState?.phase == .direction)
                             self.timer?.invalidate()
@@ -2523,6 +2524,7 @@ extension Desk {
                                     self.match.series(87); self.match.wind = Wind(speed:1,direction:2); self.kick(false)
                                     DispatchQueue.main.asyncAfter(deadline:.now()+0.6) {
                                         grab("13-fg")
+                                        self.kickView!.checkRedraws()
                                         self.kickState?.power = 51; self.kickState?.tap()
                                         precondition(self.kickState?.phase == .direction)
                                         DispatchQueue.main.asyncAfter(deadline:.now()+0.22) {
@@ -2541,6 +2543,7 @@ extension Desk {
                                             precondition(self.logFile == nil && !FileManager.default.fileExists(atPath:file.path))
                                             self.home(3); tap("Export Debug Log"); grab("71-after-game")
                                             FieldArt.checkSprites()
+                                            try! Storage.checkSnapshots()
                                             try! Data("screens passed".utf8).write(to:root.appendingPathComponent("smoke-ok.txt"))
                                         }
                                     }
@@ -2759,20 +2762,26 @@ final class KickLayer: UIView {
     private var taps = TouchSequence()
     private weak var finger: UITouch?
     private var lastGuide = CGRect.null
+    private var drawnPhase: SpecialTeams.Phase?
     private var scale: CGFloat { min(bounds.width/480,bounds.height/270) }
 
     // Only the overlay is invalidated. The 60 Hz clock, live rush and
     // SpriteKit scene keep updating through the kick, flight and return.
-    func refresh(_ k: SpecialTeams,previous: SpecialTeams.Phase) {
-        if k.phase != previous {
-            setNeedsDisplay()
-        } else if k.phase == .power && !k.cpu {
+    func refresh(_ k: SpecialTeams) {
+        if let area = changedArea(k) { setNeedsDisplay(area) }
+    }
+    private func changedArea(_ k: SpecialTeams) -> CGRect? {
+        // A tap may change phase between timer callbacks. Compare with the
+        // last actual drawing so a coalesced frame also clears old artwork.
+        if k.phase != drawnPhase { return bounds }
+        if k.phase == .power && !k.cpu {
             let s = scale
-            setNeedsDisplay(box(bounds.midX-128*s,bounds.midY-103*s,256*s,32*s).insetBy(dx:-2,dy:-2))
+            return box(bounds.midX-128*s,bounds.midY-103*s,256*s,32*s).insetBy(dx:-2,dy:-2).integral
         } else if k.phase == .direction, let desk = host {
             let guide = Guide(k,desk)
-            setNeedsDisplay(lastGuide.union(guide.area(scale)))
+            return lastGuide.union(guide.area(scale)).integral
         }
+        return nil
     }
     private struct Guide {
         let origin, left, right, end: CGPoint
@@ -2792,6 +2801,41 @@ final class KickLayer: UIView {
             return box(x,y,farX-x,farY-y).insetBy(dx:-pad,dy:-pad)
         }
     }
+    #if DEBUG && targetEnvironment(simulator)
+    // Composite a dirty redraw over the last frame and compare it to a
+    // fresh full drawing, including the old arrow at both ends of the sweep.
+    func checkRedraws() {
+        let desk = host!, original = desk.kickState!
+        desk.scene.checkPowerFrames(original)
+        let phase = drawnPhase, guide = lastGuide
+        defer { desk.kickState = original; drawnPhase = phase; lastGuide = guide }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let painter = UIGraphicsImageRenderer(size:bounds.size,format:format)
+        var state = original
+        var frame = painter.image { _ in draw(bounds) }
+        func compare() {
+            desk.kickState = state
+            let area = changedArea(state)!
+            let partial = painter.image { renderer in
+                frame.draw(at:.zero,blendMode:.copy,alpha:1)
+                let context = renderer.cgContext
+                context.clip(to:area)
+                context.clear(area)
+                draw(area)
+            }
+            frame = painter.image { _ in draw(bounds) }
+            precondition(FieldArt.rgba(partial) == FieldArt.rgba(frame),"Kick overlay changed in \(state.phase)")
+        }
+        for p in [0.0,12.5,41,55] { state.power = p; compare() }
+        state.tap()
+        compare()
+        for a in [-state.limit,state.limit,0.0] { state.aim = a; compare() }
+        state.tap()
+        compare()
+        precondition(changedArea(state) == nil)
+    }
+    #endif
     // View-space deltas exclude the camera pan. Convert once to the
     // kicker's room coordinates, just as for a standard runner.
     private func delta(_ touch: UITouch,_ desk: Desk) -> Point {
@@ -2857,6 +2901,7 @@ final class KickLayer: UIView {
     override func draw(_ rect: CGRect) {
         guard let desk = host, let k = desk.kickState, let c = UIGraphicsGetCurrentContext() else { return }
         let scale = self.scale
+        drawnPhase = k.phase
         lastGuide = .null
         if k.phase == .direction {
             let guide = Guide(k,desk)

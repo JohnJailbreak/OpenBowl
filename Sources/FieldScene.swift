@@ -77,7 +77,7 @@ final class FieldScene: SKScene, ObservableObject {
     private weak var mainTouch: UITouch?
     private weak var modeTouch: UITouch?
     private var steerOrigin: Point?
-    var art = FieldArt() { didSet { art.prepareForPlay() } }
+    var art = FieldArt()
     var timeScale = 1.0
     @Published var preSnap = false
     @Published var endPlay = false
@@ -106,6 +106,7 @@ final class FieldScene: SKScene, ObservableObject {
     private let targets = (0..<4).map { _ in SKLabelNode(fontNamed:"PixelOperator8-Bold") }
     private var names = [String]()
     var leftward = false
+    private var readyDirection: Bool?
     private let grassNode = SKSpriteNode()
     private let crowdNode = SKSpriteNode()
     private let rings = (0..<8).map { _ in SKSpriteNode() }
@@ -122,11 +123,26 @@ final class FieldScene: SKScene, ObservableObject {
     func stadium(_ team: School, weather condition: Int, neutral: String? = nil,
                  visitors: School? = nil, lighting: Int = 1, homeTeam: School? = nil,
                  kit: Int = 0, rivalry: Bool = false, week: Int = 1) {
+        let began = CACurrentMediaTime()
         let home = homeTeam ?? team
-        grassNode.texture = VenueArt.field(team,title:neutral,home:home,away:visitors ?? team,
-                                           weather:condition,rivalry:rivalry) ?? art.grass
-        fans(home,visitor:neutral == nil ? nil:visitors,weather:condition)
+        // Build independent bitmaps while the scene prepares its textures.
+        // Finish the whole installation before play starts, as before.
+        let surface = StadiumJob {
+            VenueArt.field(team,title:neutral,home:home,away:visitors ?? team,weather:condition,rivalry:rivalry)
+        }
+        let crowd = StadiumJob {
+            StadiumArt.fans(home,visitor:neutral == nil ? nil:visitors,weather:condition)
+        }
+        art.prepareForPlay()
         setSidelines(home,uniform:kit)
+        if let image = surface.take() {
+            let field = SKTexture(image:image)
+            field.filteringMode = .nearest
+            grassNode.texture = field
+        } else {
+            grassNode.texture = art.grass
+        }
+        installCrowd(crowd.take())
         kickoffLight = condition == 3 ? 4:lighting
         self.condition = condition
         seasonWeek = week
@@ -153,6 +169,8 @@ final class FieldScene: SKScene, ObservableObject {
             if rain { e.advanceSimulationTime(3.2) }
             e.zPosition = 31; addChild(e); weather = e
         }
+        let ms = GameDiagnostics.number((CACurrentMediaTime()-began)*1000)
+        GameDiagnostics.shared.event("PREP","stadiumMs=\(ms) venue=\(team.id) weather=\(condition)")
     }
 
     func illuminate(quarter: Int, seconds: Int, duration: Int) {
@@ -431,6 +449,7 @@ final class FieldScene: SKScene, ObservableObject {
     }
 
     func start(live: Bool) {
+        art.prepareForPlay()
         special = false; leftward = false
         grassNode.texture = art.grass; crowdNode.removeAllActions(); crowdNode.texture = art.crowd; crowdNode.colorBlendFactor = 0
         contest = false
@@ -456,6 +475,7 @@ final class FieldScene: SKScene, ObservableObject {
 
     func pauseGame() {
         guard screen == .playing else { return }
+        readyDirection = nil
         taps = TouchSequence()
         if chasing { model.control(.zero) }
         else if model.phase == .aiming || model.phase == .ready { model.cancelGesture() }
@@ -650,7 +670,9 @@ final class FieldScene: SKScene, ObservableObject {
             if timeScale > 0 { idle += dt }
             if contest && (model.phase == .ready || idle < 2.5 || model.result == .touchdown || model.pickSix) {
                 pan(reset:false,delta:dt)
-                render()
+                if model.phase == .ready && readyDirection == leftward {
+                    pulseLineup()
+                } else { render() }
             }
             return
         }
@@ -861,9 +883,18 @@ final class FieldScene: SKScene, ObservableObject {
         ballShadow.position = k.ball.cg
     }
 
+    // begin() installs every lineup. While it waits for the snap the camera
+    // and route wobble run above, and only these highlights change on the
+    // players. Inputs, resumes, replays and new lineups keep the full render.
+    private func pulseLineup() {
+        let pulse = CGFloat(0.68+0.32*cos(idle*6))
+        for node in stars where !node.isHidden { node.alpha = pulse }
+        for node in outlines where !node.isHidden { node.alpha = pulse }
+    }
     private func render() {
         guard players.count == 22 else { return }
         let ready = model.phase == .ready, air = model.phase == .inFlight
+        readyDirection = ready && contest && !replaying && model.kickoff == nil ? leftward:nil
         let aiming = model.phase == .aiming, dead = model.phase == .dead
         let t = model.ticks
         let homeScored = model.pickSix ? !mirroredKits:mirroredKits
@@ -1252,75 +1283,13 @@ final class FieldScene: SKScene, ObservableObject {
         n.size = CGSize(width:w,height:w); n.alpha = opacity; n.position = pos.cg
     }
 
-    // Resolve the palette placeholders on a copy, so the next matchup can use different colors.
-    private func uniformsInImage(_ image: UIImage, primary: Int, secondary: Int) -> UIImage {
-        guard let source = image.cgImage else { return image }
-        let w = source.width, h = source.height
-        let bitmap = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
-        guard let context = CGContext(data:nil,width:w,height:h,bitsPerComponent:8,bytesPerRow:w*4,
-                                      space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:bitmap),
-              let data = context.data?.assumingMemoryBound(to:UInt8.self) else { return image }
-        context.draw(source,in:box(0,0,CGFloat(w),CGFloat(h)))
-        for i in stride(from:0,to:w*h*4,by:4) where data[i+3] == 255 {
-            let rgb = Int(data[i])*65536 + Int(data[i+1])*256 + Int(data[i+2])
-            if rgb != 0xff00ff && rgb != 0x800080 && rgb != 0x8080ff { continue }
-            let color = rgb == 0x8080ff ? secondary:primary
-            let shade = rgb == 0x800080 ? 0.67:1.0
-            for component in 0...2 {
-                let v = (color >> ((2-component)*8)) & 255
-                data[i+component] = UInt8((Double(v)*shade).rounded())
-            }
+    private func installCrowd(_ images: [UIImage]) {
+        let frames = images.map { image -> SKTexture in
+            let texture = SKTexture(image:image)
+            texture.filteringMode = .nearest
+            return texture
         }
-        guard let output = context.makeImage() else { return image }
-        return UIImage(cgImage:output)
-    }
-    // Bake the five rows once, preserving the original seat pitch, stairways and shirt masks.
-    private func fans(_ home: School,visitor: School?,weather: Int) {
-        let seats = FieldArt.graphic("Stands")
-        let format = UIGraphicsImageRendererFormat(); format.scale = 1
-        let r = UIGraphicsImageRenderer(size:seats.size,format:format)
-        var atlas = [CGImage]()
-        for color in [home.color,visitor?.color ?? home.trim] {
-            for key in ["Female_Regular","Male_Regular"] {
-                let sprite = FieldArt.graphic(key)
-                atlas.append(uniformsInImage(sprite,primary:color,secondary:color).cgImage!)
-            }
-        }
-        var frames = [SKTexture]()
-        for frame in 0..<4 {
-            var dice = Dice(value:UInt64(home.id+721))
-            let img = r.image { context in
-                context.cgContext.interpolationQuality = .none
-                seats.draw(at:.zero)
-                let sections = [1...161,171...355,365...549,559...743,753...937,947...1131,1141...1300]
-                for feet in [5,11,17,23,29] {
-                    for span in sections {
-                        for x in stride(from:span.lowerBound+1,through:span.upperBound-6,by:8) {
-                            let male = dice.draw(100) < 65, tone = dice.draw(9), roll = dice.draw(100)
-                            let second = visitor == nil ? dice.draw(100) >= 72:x < 650
-                            let sweater = male ? 1:2
-                            let outfit: Int
-                            if weather == 2 { outfit = sweater }
-                            else if weather == 1 { outfit = roll < 70 ? sweater:sweater-1 }
-                            else if male { outfit = roll < 20 ? 1:0 }
-                            else { outfit = roll < 35 ? 0:(roll < 85 ? 1:2) }
-                            let longHair = dice.draw(100) < 30
-                            let look = (frame+dice.draw(16))%16
-                            let up = (frame+dice.draw(36))%36 < 2
-                            var row = look < 2 ? 1:(look < 4 ? 2:0)
-                            if male && longHair { row += 3 }
-                            if up { row = male ? (longHair ? 7:6):3 }
-                            let sheet = atlas[(second ? 2:0)+(male ? 1:0)]
-                            let from = box(CGFloat(1+76*outfit+8*tone),CGFloat(1+14*row),7,13)
-                            if let cell = sheet.cropping(to:from) {
-                                UIImage(cgImage:cell).draw(at:CGPoint(x:x,y:feet-13))
-                            }
-                        }
-                    }
-                }
-            }
-            let texture = SKTexture(image:img); texture.filteringMode = .nearest; frames.append(texture)
-        }
+        SKTexture.preload(frames) {}
         crowdNode.removeAllActions()
         crowdNode.texture = frames[0]
         crowdNode.colorBlendFactor = 0 // Lighting already includes the stands.
@@ -1328,6 +1297,7 @@ final class FieldScene: SKScene, ObservableObject {
     }
     // GameMaker draws the field at room y=66, scaled by two. The bench
     // and spirit squads use their own origins and the home uniform palette.
+    private static let benches = ArtworkCache(megabytes:2)
     private func setSidelines(_ team: School, uniform: Int) {
         grassNode.removeAllChildren()
         sidelineFrames.removeAll(); sidelinePhase = -1
@@ -1339,11 +1309,15 @@ final class FieldScene: SKScene, ObservableObject {
             0x000080:0xe6e6e6, 0xffff00:0x1a1a1a, 0xdf7126:(shirt>>1 & 0x7f7f7f)+(shirt>>2 & 0x3f3f3f),
             0x00ff00:k.count >= 9 ? k[7]:team.trim, 0x008000:k.count >= 9 ? k[8]:team.trim
         ]
-        let sheet = VenueArt.replace(VenueArt.crew,colors:colors).cgImage!
+        let sheet = Self.benches.image("\(team.id):\(uniform)") {
+            VenueArt.replace(VenueArt.crew,colors:colors)
+        }.cgImage!
+        var textures = [SKTexture]()
         func sequence(_ y: Int,_ width: Int,_ height: Int,_ count: Int) -> [SKTexture] {
             (0..<count).map { i in
                 let crop = box(CGFloat(i*width),CGFloat(y),CGFloat(width),CGFloat(height))
                 let t = SKTexture(cgImage:sheet.cropping(to:crop)!)
+                textures.append(t)
                 t.filteringMode = .nearest
                 return t
             }
@@ -1376,6 +1350,7 @@ final class FieldScene: SKScene, ObservableObject {
             let y = i < 4 ? 61:(i < 6 ? 66:68)
             add(sequence(114+i*23,12,23,4),CGFloat(x)/2,CGFloat(y)/2-33,rest:i == 1 ? rest:nil)
         }
+        SKTexture.preload(textures) {}
         updateSidelines(celebrating:false)
     }
 
@@ -1421,7 +1396,7 @@ final class FieldScene: SKScene, ObservableObject {
     func kickPixel(_ p: Point) -> CGPoint {
         convertPoint(toView:convert(p.cg,from:turf))
     }
-    func specialFrame(_ k: SpecialTeams) {
+    func specialFrame(_ k: SpecialTeams, updatingPower: Bool = false) {
         let flight = k.phase == .flight || k.phase == .returning || k.phase == .done
         let frame = k.liveTicks*8/60
         let snapped = (k.phase == .snap || k.phase == .direction) && k.puntNotice == nil && !k.holdingPower
@@ -1430,6 +1405,12 @@ final class FieldScene: SKScene, ObservableObject {
         let tracking = k.punt ? k.ball.x+80:max(center,k.ball.x)
         let fraction = min(1,Double(k.flightAge)/56)
         followKick(flight ? (k.phase == .flight ? center+(tracking-center)*fraction:tracking):center)
+        // The initial draw positions the entire unit. During the power
+        // sweep the players stay still but the ball and camera keep moving.
+        if updatingPower && k.phase == .power {
+            setPose(football,art.pose(art.ballKey,frame:k.ticks/4))
+            return
+        }
         for n in rings where !n.isHidden { n.isHidden = true }
         for n in stars where !n.isHidden { n.isHidden = true }
         for n in outlines where !n.isHidden { n.isHidden = true }
@@ -1491,6 +1472,56 @@ final class FieldScene: SKScene, ObservableObject {
         football.isHidden = k.phase == .returning; ballShadow.isHidden = football.isHidden
     }
     #if DEBUG
+    #if targetEnvironment(simulator)
+    private struct SpriteSample: Equatable {
+        let node: ObjectIdentifier, texture: ObjectIdentifier?
+        let position: CGPoint, anchor: CGPoint, size: CGSize
+        let x, y, z, rotation, alpha: CGFloat
+        let color: UIColor
+    }
+    private func visibleSprites() -> [SpriteSample] {
+        var result = [SpriteSample]()
+        for list in [players,shadows,rings,stars,outlines,dots,dotShadows,stripes,[football,ballShadow,marker,star]] {
+            for n in list where !n.isHidden {
+                result.append(SpriteSample(node:ObjectIdentifier(n),texture:n.texture.map(ObjectIdentifier.init),
+                    position:n.position,anchor:n.anchorPoint,size:n.size,x:n.xScale,y:n.yScale,
+                    z:n.zPosition,rotation:n.zRotation,alpha:n.alpha,color:n.color))
+            }
+        }
+        return result
+    }
+    func checkReadyLineup() {
+        precondition(readyDirection == leftward && model.phase == .ready)
+        let saved = idle
+        defer { idle = saved; render() }
+        for i in 0..<12 {
+            idle = Double(i)/7
+            pulseLineup()
+            let fast = visibleSprites()
+            render()
+            precondition(fast == visibleSprites(),"Pre-snap lineup changed")
+        }
+        let start = CACurrentMediaTime()
+        for i in 0..<120 { idle = Double(i)/60; render() }
+        let middle = CACurrentMediaTime()
+        for i in 0..<120 { idle = Double(i)/60; pulseLineup() }
+        let end = CACurrentMediaTime()
+        let message = "120 ready lineup updates, defense \(defending), simulator ms full \((middle-start)*1000) pulse \((end-middle)*1000)\n"
+        FileHandle.standardError.write(Data(message.utf8))
+    }
+    func checkPowerFrames(_ original: SpecialTeams) {
+        precondition(original.phase == .power)
+        defer { specialFrame(original) }
+        var k = original
+        for _ in 0..<60 {
+            k.tick()
+            specialFrame(k,updatingPower:true)
+            let fast = visibleSprites()
+            specialFrame(k)
+            precondition(fast == visibleSprites(),"Power sweep changed the field")
+        }
+    }
+    #endif
     func inspectRecovery(ticks: Int) {
         idle = Double(ticks)/60
         render()
@@ -1499,6 +1530,129 @@ final class FieldScene: SKScene, ObservableObject {
         precondition(VenueArt.validated)
         for n in players where !n.isHidden {
             precondition(abs(n.frame.height - n.texture!.size().height*2) < 0.1)
+        }
+    }
+    #endif
+}
+
+// Each job owns its serial queue. take() waits for that job only, and no
+// worker calls the scene or the main queue. Inputs are immutable snapshots.
+private final class StadiumJob<Value>: @unchecked Sendable {
+    private let queue = DispatchQueue(label:"NativePass.stadium",qos:.userInitiated)
+    private var result: Value?
+    init(_ make: @escaping @Sendable () -> Value) {
+        queue.async { self.result = autoreleasepool(invoking:make) }
+    }
+    func take() -> Value { queue.sync { result! } }
+}
+
+private enum StadiumArt {
+    // Resolve the palette placeholders on a copy, so the next matchup can use different colors.
+    private static func uniformsInImage(_ image: UIImage, primary: Int, secondary: Int) -> UIImage {
+        guard let source = image.cgImage else { return image }
+        let w = source.width, h = source.height
+        let bitmap = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+        guard let context = CGContext(data:nil,width:w,height:h,bitsPerComponent:8,bytesPerRow:w*4,
+                                      space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:bitmap),
+              let data = context.data?.assumingMemoryBound(to:UInt8.self) else { return image }
+        context.draw(source,in:box(0,0,CGFloat(w),CGFloat(h)))
+        for i in stride(from:0,to:w*h*4,by:4) where data[i+3] == 255 {
+            let rgb = Int(data[i])*65536 + Int(data[i+1])*256 + Int(data[i+2])
+            if rgb != 0xff00ff && rgb != 0x800080 && rgb != 0x8080ff { continue }
+            let color = rgb == 0x8080ff ? secondary:primary
+            let shade = rgb == 0x800080 ? 0.67:1.0
+            for component in 0...2 {
+                let v = (color >> ((2-component)*8)) & 255
+                data[i+component] = UInt8((Double(v)*shade).rounded())
+            }
+        }
+        guard let output = context.makeImage() else { return image }
+        return UIImage(cgImage:output)
+    }
+    // Bake the five rows once, preserving the original seat pitch, stairways and shirt masks.
+    private final class Crowd {
+        let frames: [UIImage]
+        init(_ frames: [UIImage]) { self.frames = frames }
+    }
+    private static let crowds: NSCache<NSArray,Crowd> = {
+        let cache = NSCache<NSArray,Crowd>()
+        cache.countLimit = 2
+        return cache
+    }()
+    static func fans(_ home: School,visitor: School?,weather: Int) -> [UIImage] {
+        let key = [home.id,home.color,visitor?.color ?? home.trim,visitor == nil ? 0:1,weather] as NSArray
+        if let found = crowds.object(forKey:key) { return found.frames }
+        let frames = drawCrowd(home,visitor:visitor,weather:weather,reuse:true)
+        crowds.setObject(Crowd(frames),forKey:key)
+        return frames
+    }
+    private static func drawCrowd(_ home: School,visitor: School?,weather: Int,reuse: Bool) -> [UIImage] {
+        let seats = FieldArt.graphic("Stands")
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1
+        let r = UIGraphicsImageRenderer(size:seats.size,format:format)
+        var atlas = [CGImage]()
+        for color in [home.color,visitor?.color ?? home.trim] {
+            for key in ["Female_Regular","Male_Regular"] {
+                let sprite = FieldArt.graphic(key)
+                atlas.append(uniformsInImage(sprite,primary:color,secondary:color).cgImage!)
+            }
+        }
+        var frames = [UIImage]()
+        var cells = [Int:UIImage]()
+        func sprite(_ index: Int,_ outfit: Int,_ tone: Int,_ row: Int) -> UIImage? {
+            let key = ((index*3+outfit)*9+tone)*8+row
+            if reuse, let cell = cells[key] { return cell }
+            let from = box(CGFloat(1+76*outfit+8*tone),CGFloat(1+14*row),7,13)
+            guard let crop = atlas[index].cropping(to:from) else { return nil }
+            let cell = UIImage(cgImage:crop)
+            if reuse { cells[key] = cell }
+            return cell
+        }
+        for frame in 0..<4 {
+            var dice = Dice(value:UInt64(home.id+721))
+            let img = r.image { context in
+                context.cgContext.interpolationQuality = .none
+                seats.draw(at:.zero)
+                let sections = [1...161,171...355,365...549,559...743,753...937,947...1131,1141...1300]
+                for feet in [5,11,17,23,29] {
+                    for span in sections {
+                        for x in stride(from:span.lowerBound+1,through:span.upperBound-6,by:8) {
+                            let male = dice.draw(100) < 65, tone = dice.draw(9), roll = dice.draw(100)
+                            let second = visitor == nil ? dice.draw(100) >= 72:x < 650
+                            let sweater = male ? 1:2
+                            let outfit: Int
+                            if weather == 2 { outfit = sweater }
+                            else if weather == 1 { outfit = roll < 70 ? sweater:sweater-1 }
+                            else if male { outfit = roll < 20 ? 1:0 }
+                            else { outfit = roll < 35 ? 0:(roll < 85 ? 1:2) }
+                            let longHair = dice.draw(100) < 30
+                            let look = (frame+dice.draw(16))%16
+                            let up = (frame+dice.draw(36))%36 < 2
+                            var row = look < 2 ? 1:(look < 4 ? 2:0)
+                            if male && longHair { row += 3 }
+                            if up { row = male ? (longHair ? 7:6):3 }
+                            let sheet = (second ? 2:0)+(male ? 1:0)
+                            sprite(sheet,outfit,tone,row)?.draw(at:CGPoint(x:x,y:feet-13))
+                        }
+                    }
+                }
+            }
+            frames.append(img)
+        }
+        return frames
+    }
+
+    #if DEBUG && targetEnvironment(simulator)
+    static func checkCrowds() {
+        let home = Campus.team(35)
+        for weather in 0...2 {
+            let visitor = weather == 0 ? nil:Campus.team(141)
+            let original = drawCrowd(home,visitor:visitor,weather:weather,reuse:false)
+            let cached = StadiumJob { fans(home,visitor:visitor,weather:weather) }.take()
+            precondition(original.count == 4 && cached.count == 4)
+            for i in original.indices {
+                precondition(FieldArt.rgba(original[i]) == FieldArt.rgba(cached[i]),"Crowd frame changed")
+            }
         }
     }
     #endif
@@ -1664,19 +1818,56 @@ enum VenueArt {
         -1,-1,-1,-1,-1,-1,-1,22,
     ]
     private static let rain = 482, snow = 483
+    // Only the byte ranges survive a lookup. The 23 mapped files can be
+    // released immediately, and an evicted index is cheap to rebuild.
+    private final class FieldIndex {
+        let ranges: [Int:Range<Int>]
+        init(_ bytes: Data) {
+            var index = [Int:Range<Int>]()
+            bytes.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) in
+                guard let base = buffer.baseAddress else { return }
+                var start = 0
+                while start < buffer.count {
+                    let end = memchr(base+start,10,buffer.count-start).map { UnsafeRawPointer($0)-base } ?? buffer.count
+                    if let space = buffer[start..<end].firstIndex(of:32),
+                       let id = Int(String(decoding:buffer[start..<space],as:UTF8.self)) {
+                        index[id] = (space+1)..<end
+                    }
+                    start = end+1
+                }
+            }
+            ranges = index
+        }
+    }
+    private static let indexes = NSCache<NSNumber,FieldIndex>()
+    private static let decoded: NSCache<NSNumber,UIImage> = {
+        let cache = NSCache<NSNumber,UIImage>()
+        cache.totalCostLimit = 8*1024*1024
+        cache.countLimit = 32
+        return cache
+    }()
     private static func data(_ n: Int) -> Data? {
         guard locations.indices.contains(n), locations[n] >= 0 else { return nil }
         let file = String(format:"Field%02d",locations[n])
         guard let url = Bundle.main.url(forResource:file,withExtension:"npf"),
-              let fileData = try? Data(contentsOf:url,options:.mappedIfSafe),
-              let key = fileData.range(of:Data("\n\(n) ".utf8)) else { return nil }
-        let start = key.upperBound
-        let end = fileData[start...].firstIndex(of:10) ?? fileData.endIndex
-        return Data(base64Encoded:fileData.subdata(in:start..<end))
+              let bytes = try? Data(contentsOf:url,options:.mappedIfSafe) else { return nil }
+        let number = locations[n] as NSNumber
+        let index: FieldIndex
+        if let cached = indexes.object(forKey:number) { index = cached }
+        else {
+            index = FieldIndex(bytes)
+            indexes.setObject(index,forKey:number)
+        }
+        guard let range = index.ranges[n] else { return nil }
+        return Data(base64Encoded:bytes[range])
     }
     private static func image(_ n: Int) -> UIImage? {
-        guard let bytes = data(n) else { return nil }
-        return UIImage(data:bytes,scale:1)
+        if let found = decoded.object(forKey:n as NSNumber) { return found }
+        guard let bytes = data(n), let result = UIImage(data:bytes,scale:1) else { return nil }
+        if let cg = result.cgImage {
+            decoded.setObject(result,forKey:n as NSNumber,cost:cg.bytesPerRow*cg.height)
+        }
+        return result
     }
     static func campus(_ team: School) -> Int {
         if team.high { return team.state == "SC" && team.name.localizedCaseInsensitiveContains("Byrnes") ? 502:501 }
@@ -1702,13 +1893,27 @@ enum VenueArt {
         let mode = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
         guard let context = CGContext(data:nil,width:w,height:h,bitsPerComponent:8,bytesPerRow:w*4,
                                       space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:mode),
-              let rgba = context.data?.assumingMemoryBound(to:UInt8.self) else { return source }
+              let buffer = context.data else { return source }
         context.interpolationQuality = .none
         context.draw(cg,in:box(0,0,CGFloat(w),CGFloat(h)))
-        for p in stride(from:0,to:w*h*4,by:4) where rgba[p+3] == 255 {
-            let value = Int(rgba[p])*65536+Int(rgba[p+1])*256+Int(rgba[p+2])
-            guard let rgb = colors[value] else { continue }
-            rgba[p] = UInt8((rgb>>16)&255); rgba[p+1] = UInt8((rgb>>8)&255); rgba[p+2] = UInt8(rgb&255)
+        if colors.count == 2 {
+            // End zones have two opaque keys. Compare the full RGBA words,
+            // including alpha, instead of hashing every pixel on the turf.
+            let words = colors.map { (from: (UInt32($0.key) << 8 | 255).bigEndian,
+                                      to: (UInt32($0.value) << 8 | 255).bigEndian) }
+            let a = words[0], b = words[1]
+            let pixels = buffer.assumingMemoryBound(to:UInt32.self)
+            for i in 0..<(w*h) {
+                if pixels[i] == a.from { pixels[i] = a.to }
+                else if pixels[i] == b.from { pixels[i] = b.to }
+            }
+        } else {
+            let rgba = buffer.assumingMemoryBound(to:UInt8.self)
+            for p in stride(from:0,to:w*h*4,by:4) where rgba[p+3] == 255 {
+                let value = Int(rgba[p])*65536+Int(rgba[p+1])*256+Int(rgba[p+2])
+                guard let rgb = colors[value] else { continue }
+                rgba[p] = UInt8((rgb>>16)&255); rgba[p+1] = UInt8((rgb>>8)&255); rgba[p+2] = UInt8(rgb&255)
+            }
         }
         return context.makeImage().map { UIImage(cgImage:$0) } ?? source
     }
@@ -1727,12 +1932,9 @@ enum VenueArt {
         context.restoreGState()
     }
     static func field(_ venue: School, title: String?, home: School, away: School,
-                      weather: Int, rivalry: Bool) -> SKTexture? {
+                      weather: Int, rivalry: Bool) -> UIImage? {
         if venue.nfl {
-            let field = NFLArt.field(venue.id,home:home.id,away:away.id,championship:title == "Super Bowl",weather:weather)
-            let texture = SKTexture(image:field)
-            texture.filteringMode = .nearest
-            return texture
+            return NFLArt.field(venue.id,home:home.id,away:away.id,championship:title == "Super Bowl",weather:weather)
         }
         let name = selection(venue,title:title,home:home,away:away,rivalry:rivalry)
         let (id,style) = name.flatMap { venues[$0] } ?? (campus(venue),Style.original)
@@ -1772,12 +1974,22 @@ enum VenueArt {
                 image(weather == 1 ? rain:snow)?.draw(in:bounds)
             }
         }
-        let texture = SKTexture(image:surface); texture.filteringMode = .nearest
-        return texture
+        return surface
     }
 
     #if DEBUG
     static let validated: Bool = {
+        #if targetEnvironment(simulator)
+        StadiumArt.checkCrowds()
+        for id in [441,461,473,504,505] {
+            let source = image(id)!
+            var colors = id == 504 ? [0xff00ff:0x1050dd,0x00ff00:0xffd23f]:[0x17c823:0,0xba07aa:0x91213d]
+            let fast = replace(source,colors:colors)
+            colors[-1] = 0 // Unreachable RGB value forces the original per-byte path.
+            let original = replace(source,colors:colors)
+            precondition(FieldArt.rgba(original) == FieldArt.rgba(fast),"End zone colors changed")
+        }
+        #endif
         precondition(campuses.count == 427 && Set(campuses).count == 427)
         precondition(campus(Campus.team(35)) == 178 && campus(Campus.team(141)) == 285)
         // Saint Francis and the generic site both list _basic.png, but only

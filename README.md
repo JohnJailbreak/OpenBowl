@@ -138,6 +138,7 @@ The four counters cover this session. Plays counts field setups, including pract
 | What happened at the tackle or interception? | `LUNGE`, `CONTACT`, `WHISTLE` and `RESOLVE` |
 | Was the crowd affecting the play? | `PULSE` for display, shake and pressure, and `STATE` for the effective value |
 | Why did the clock run or the picture stutter? | `CLOCK`, `TIMEOUT`, `PERF`, `FRAME_GAP`, `THERMAL` and `MEMORY_WARNING` |
+| How long did field setup or a checkpoint take? | `PREP` for `stadiumMs` and `SAVE` for `writeMs` |
 | Did a save or import fail? | `SAVE` and `ERROR` for the operation and numeric code |
 
 Recording runs locally in release builds. Three rotating files retain up to 1.5 MiB on disk. If writing fails, the latest events stay in memory until you clear the log or close the app. Reports include timestamps, device display and OS details, settings, team IDs, match events and relative game gestures. They omit player and coach names, typed text, file paths, device identifiers and save contents. Nothing uploads automatically. Review the report before sharing it.
