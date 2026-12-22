@@ -4,12 +4,15 @@ import SpriteKit
 // The target copies only the resource folders and roster JSON it uses.
 // Paths below are relative to the app bundle, preserving the supplied PNGs.
 enum NFLArt {
+    private static let images = ArtworkCache(megabytes:8)
     static func image(_ path: String) -> UIImage {
-        let url = Bundle.main.resourceURL!.appendingPathComponent(path)
-        guard let result = UIImage(contentsOfFile:url.path) else {
-            preconditionFailure("Missing bundled NFL artwork \(path)")
+        images.image(path) {
+            let url = Bundle.main.resourceURL!.appendingPathComponent(path)
+            guard let result = UIImage(contentsOfFile:url.path) else {
+                preconditionFailure("Missing bundled NFL artwork \(path)")
+            }
+            return result
         }
-        return result
     }
     static func logo(_ id: Int) -> UIImage { image(NFL.clubs[id]!.team.logo) }
     // FOX fits the painted part of each logo into 120 × 84. A square
@@ -77,21 +80,24 @@ enum NFLArt {
     }
 
     static func plate(_ network: Broadcast, colors: [Int], side: Int, showDown: Bool) -> UIImage {
-        let espn = network == .espn
-        let directory = espn ? "ESPN/":"CBS/"
-        func layer(_ name: String) -> UIImage { image(directory+name+".png") }
-        let keys = espn ? [0xff00ee,0x32ff00,0x0004ff]:[0xea51d6,0x32c94e,0xff0800]
-        let tint = [keys[0]:colors[0],keys[1]:colors[1],keys[2]:colors[side]]
-        let backing = layer("backing")
-        let format = UIGraphicsImageRendererFormat(); format.scale = 1
-        return UIGraphicsImageRenderer(size:backing.size,format:format).image { output in
-            output.cgContext.interpolationQuality = .none
-            backing.draw(at:.zero)
-            VenueArt.replace(layer("colors"),colors:tint).draw(at:.zero)
-            let rect = CGRect(origin:.zero,size:backing.size)
-            layer(espn ? "Overlay":"overlay").draw(in:rect,blendMode:.multiply,alpha:1)
-            if espn { layer(side == 0 ? "awayarrow":"homearrow").draw(at:.zero) }
-            else if !showDown { layer("cbs").draw(at:.zero) }
+        let key = "nfl:\(network.rawValue):\(side):\(showDown):\(colors[0]):\(colors[1])"
+        return ArtworkCache.plates.image(key) {
+            let espn = network == .espn
+            let directory = espn ? "ESPN/":"CBS/"
+            func layer(_ name: String) -> UIImage { image(directory+name+".png") }
+            let keys = espn ? [0xff00ee,0x32ff00,0x0004ff]:[0xea51d6,0x32c94e,0xff0800]
+            let tint = [keys[0]:colors[0],keys[1]:colors[1],keys[2]:colors[side]]
+            let backing = layer("backing")
+            let format = UIGraphicsImageRendererFormat(); format.scale = 1
+            return UIGraphicsImageRenderer(size:backing.size,format:format).image { output in
+                output.cgContext.interpolationQuality = .none
+                backing.draw(at:.zero)
+                VenueArt.replace(layer("colors"),colors:tint).draw(at:.zero)
+                let rect = CGRect(origin:.zero,size:backing.size)
+                layer(espn ? "Overlay":"overlay").draw(in:rect,blendMode:.multiply,alpha:1)
+                if espn { layer(side == 0 ? "awayarrow":"homearrow").draw(at:.zero) }
+                else if !showDown { layer("cbs").draw(at:.zero) }
+            }
         }
     }
 }

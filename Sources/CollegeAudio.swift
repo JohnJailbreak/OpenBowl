@@ -17,10 +17,15 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
     private var pro: Bool { scene == .nfl || scene == .nflPostgame }
     private var game: Bool { scene == .exhibition || scene == .nfl }
     private var root: URL? { Bundle.main.resourceURL?.appendingPathComponent(pro ? "NFLAudio":"CollegeAudio") }
-    private lazy var collegeCatalog = load("CollegeAudio")
-    private lazy var nflCatalog = load("NFLAudio")
-    private var catalog: Catalog { pro ? nflCatalog:collegeCatalog }
-    private func load(_ folder: String) -> Catalog {
+    private static let collegeCatalog = load("CollegeAudio")
+    private static let nflCatalog = load("NFLAudio")
+    private var catalog: Catalog { pro ? Self.nflCatalog:Self.collegeCatalog }
+    static func preloadCatalog(nfl: Bool) {
+        DispatchQueue.global(qos:.userInitiated).async {
+            _ = nfl ? nflCatalog:collegeCatalog
+        }
+    }
+    private static func load(_ folder: String) -> Catalog {
         if let url = Bundle.main.resourceURL?.appendingPathComponent(folder).appendingPathComponent("catalog.json"),
            let data = try? Data(contentsOf:url),
            let result = try? JSONDecoder().decode(Catalog.self,from:data) { return result }
@@ -40,12 +45,18 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
     private var generation = 0
     private var canSpeak: Bool { live || ((scene == .postgame || scene == .nflPostgame) && audible) }
     private var effects = [String:AVAudioPlayer]()
+    private static let warmup = DispatchQueue(label:"NativePass.effects",qos:.utility)
+    private final class EffectPool {
+        let sounds = NSCache<NSString,AVAudioPlayer>()
+        init() { sounds.countLimit = 40 }
+    }
+    private var pool = EffectPool()
     private var field = false, audible = false
     private(set) var scene = Scene.other
     var live: Bool { audible && field && game }
     var hasBed: Bool { bed != nil }
 
-    private func bytes(_ sample: Sample) -> Data? {
+    private static func bytes(_ sample: Sample, root: URL?, banks: inout [String:Data]) -> Data? {
         if banks[sample.bank] == nil, let file = root?.appendingPathComponent(sample.bank+".bank") {
             banks[sample.bank] = try? Data(contentsOf:file,options:.mappedIfSafe)
         }
@@ -55,14 +66,45 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
     }
     private func player(_ id: String) -> AVAudioPlayer? {
         if let sample = catalog.samples[id] {
-            guard let data = bytes(sample) else { return nil }
+            guard let data = Self.bytes(sample,root:root,banks:&banks) else { return nil }
             return try? AVAudioPlayer(data:data,fileTypeHint:AVFileType.m4a.rawValue)
         }
         guard let url = root?.appendingPathComponent(id+".m4a") else { return nil }
         return try? AVAudioPlayer(contentsOf:url)
     }
+    // Reuse only short effects. A clip used on a different channel must
+    // still be able to overlap. Music, speech and loops keep their players.
+    private func player(_ id: String, channel: String?) -> AVAudioPlayer? {
+        guard let channel else { return player(id) }
+        let key = (channel+"|"+id) as NSString
+        if let sound = pool.sounds.object(forKey:key) { return sound }
+        guard let sound = player(id) else { return nil }
+        pool.sounds.setObject(sound,forKey:key)
+        return sound
+    }
+    // Open the current weather's footsteps during setup. Don't draw from
+    // the shuffle bags or start an audio session on the worker. A new pool
+    // invalidates pending work on mute, exit or a league change.
+    private func warmSteps() {
+        guard audible, let root else { return }
+        let cue = pro && weather != 0 ? "steps."+String(weather):"steps"
+        let ids = catalog.groups[cue] ?? catalog.groups["steps"] ?? []
+        let clips = ids.compactMap { id in catalog.samples[id].map { ("steps|"+id,$0) } }
+        Self.warmup.async { [weak pool] in
+            var banks = [String:Data]()
+            for (key,sample) in clips {
+                guard pool != nil else { return }
+                guard let data = Self.bytes(sample,root:root,banks:&banks),
+                      let sound = try? AVAudioPlayer(data:data,fileTypeHint:AVFileType.m4a.rawValue) else { continue }
+                DispatchQueue.main.async { [weak pool] in
+                    guard let pool, pool.sounds.object(forKey:key as NSString) == nil else { return }
+                    pool.sounds.setObject(sound,forKey:key as NSString)
+                }
+            }
+        }
+    }
     // Exhaust every variation before repeating, including across menu visits.
-    private func next(_ key: String, cooldown: Double = 0) -> AVAudioPlayer? {
+    private func next(_ key: String, cooldown: Double = 0, channel: String? = nil) -> AVAudioPlayer? {
         guard let choices = catalog.groups[key] else { return nil }
         if remaining[key]?.isEmpty != false {
             var queue = choices.shuffled()
@@ -75,7 +117,7 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         while let id = remaining[key]?.popLast() {
             if cooldown > 0 && now-(recent[id] ?? -100) < cooldown { continue }
-            if let sound = player(id) {
+            if let sound = player(id,channel:channel) {
                 last[key] = id
                 if cooldown > 0 { recent[id] = now }
                 return sound
@@ -93,6 +135,7 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         if !game { weatherKey = nil }
         if pro != wasPro {
             banks.removeAll()
+            pool = EffectPool()
             // Preserve both shuffles, including menu music. Cooldowns use
             // disjoint source IDs, so the timestamp table can stay shared.
             swap(&remaining,&otherRemaining)
@@ -143,6 +186,7 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
             band?.stop(); band = nil
             for sound in effects.values { sound.stop() }
             effects.removeAll()
+            if !audible || !game { pool = EffectPool() }
             if !game { banks.removeAll() }
         }
     }
@@ -182,9 +226,13 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
             if key == "hut" { cue = "qb.hut."+nflPlay.qb }
             if (key == "steps" || key == "fall") && weather != 0 { cue = key+"."+String(weather) }
         }
-        guard let sound = next(cue != key && available(cue) ? cue:key) else { return false }
+        guard let sound = next(cue != key && available(cue) ? cue:key,channel:key) else { return false }
+        return playEffect(sound,key,volume)
+    }
+    private func playEffect(_ sound: AVAudioPlayer,_ key: String,_ volume: Float) -> Bool {
         effects[key]?.stop()
         effects[key] = sound
+        if sound.currentTime != 0 { sound.currentTime = 0 }
         sound.volume = volume
         return sound.play()
     }
@@ -197,9 +245,8 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
     }
     func click() {
         guard audible && (scene == .menu || scene == .title || live),
-              let sound = next("click") else { return }
-        effects["click"]?.stop(); effects["click"] = sound
-        sound.volume = 0.28; sound.play()
+              let sound = next("click",channel:"click") else { return }
+        _ = playEffect(sound,"click",0.28)
     }
     private func available(_ key: String) -> Bool { catalog.groups[key]?.isEmpty == false }
 
@@ -311,6 +358,7 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         lastMiss = false; closingMiss = false; longWinner = false; red = false
         weatherKey = weather == 1 ? "rain":(wind >= 3 ? "wind":nil)
         if pro && weather == 2 && wind >= 3 { weatherKey = "windSnow" }
+        warmSteps()
     }
 
     func kickoff(kicking id: Int,half: Bool,match: Match? = nil,kicker: Athlete? = nil) {
@@ -2105,6 +2153,25 @@ private extension CollegeAudio {
 
 #if DEBUG && targetEnvironment(simulator)
 extension CollegeAudio {
+    private func checkEffects(_ group: String) {
+        click()
+        let clickSound = effects["click"]!
+        click()
+        precondition(effects["click"] === clickSound)
+        precondition(player(last["click"]!,channel:"separate") !== clickSound)
+        let choices = catalog.groups[group]!
+        var used = Set<String>()
+        for _ in choices {
+            _ = effect("steps",0)
+            precondition(used.insert(last[group]!).inserted)
+        }
+        precondition(used == Set(choices))
+        let previous = last[group]
+        _ = effect("steps",0)
+        precondition(previous != last[group] && effects["steps"] != nil)
+        // Warming and reuse must not consume a voice clip or a cooldown.
+        precondition(voice == nil && recent.keys.allSatisfy { !used.contains($0) })
+    }
     private func checkSituations() {
         var m = Match(minutes:3,receive:0)
         m.stage = .scrimmage; m.side = 0; m.ball = 25; m.line = 35
@@ -2183,6 +2250,7 @@ extension CollegeAudio {
         test.configure([141,35],home:1,venue:35,weather:1,light:1,wind:0)
         test.setField(true)
         precondition(test.climate != nil)
+        test.checkEffects("steps")
         test.checkSituations()
         test.clearSpeech()
         let phrase = test.scoreParts([20,14])
@@ -2211,8 +2279,9 @@ extension CollegeAudio {
         precondition(test.pa == nil && test.paParts.isEmpty && test.pending.isEmpty)
         test.setField(false)
         precondition(!test.live && !test.hasBed && test.voice == nil && test.climate == nil)
+        let activePool = test.pool
         test.setField(true); test.setAudible(false)
-        precondition(!test.live && !test.hasBed)
+        precondition(!test.live && !test.hasBed && test.pool !== activePool && test.effects.isEmpty)
         // Exercise both catalog switches on the same player, including a
         // muted entry and the final, where only the announcer and PA remain.
         test.enter(.nfl)
@@ -2238,6 +2307,7 @@ extension CollegeAudio {
         precondition(!test.live && test.bed == nil)
         test.setAudible(true)
         precondition(test.live && test.hasBed && test.climate != nil && test.music == nil)
+        test.checkEffects("steps.1")
         test.kickoff(kicking:900001,half:false)
         precondition(test.voice != nil)
         test.clearSpeech()

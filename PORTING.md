@@ -149,6 +149,15 @@ The gameplay checks also run scripted Texas–Florida State and Denver–Pittsbu
 
 ## Session log
 
+### December 22, 2026 · Heisman 27 0.26.0 · iPhone performance · bundle 28
+
+- Start from a880781. FieldArt now expands the original indexed strips to sRGB bytes. Only the four idle frames are needed on launch and the two stand frames on the Exhibition screen. Prepare and preload the remaining textures for play. Keep the 5×5 helmet mask, pivots and nearest filtering. The simulator compares all 125 frames in six palettes against the old pixel fills.
+- Reuse static team labels, card tints, ratings, marks, field graphics and network score plates. Live score text and controls remain separate. Invalidate the changing areas of MenuCanvas and KickLayer. Avoid repeated label assignments, texture transforms and temporary node arrays. The display target and simulation remain at 60 Hz. Release uses whole-module optimization.
+- Build the field and seeded crowd in parallel with player and sideline setup. Keep SpriteKit operations on the scene thread. Index field pack byte ranges and reuse crowd crops. Between snaps update the camera, route noise and highlight pulse without posing stationary players again. During the power sweep keep the ball animation and shake.
+- Reuse short audio players per channel and recording. Preload catalogs and open the current weather's footsteps without advancing any shuffle queue. Load slots on a serial queue and submit value snapshots for atomic writes. Synchronize on export, import, reset and app deactivation. Debug logs now include stadium setup and write duration.
+- Local Swift checks covered gestures, timing and 510 trajectories. A Linux harness compared all 628 field assets byte for byte and exercised the save queue with temporary Dynasty and Career slots. The simulator also checks crowd frames, end zone colors, pre-snap sprites, power sweeps, clipped menu and kick redraws, audio variant selection and checkpoint ordering. Physical iPhone timings remain unverified.
+- The first [branch run 93.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/51101435811) passed the Swift suites, Release build and iPhone simulator for the initial sprite, menu and rendering changes. The rest of the changes need a second full run before release.
+
 ### December 21, 2026 · Heisman 27 0.25.0 · NFL Exhibition audio expansion · build 92.1 · bundle 27
 
 - Selected 4,138 more records from all 19 M27 ZIPs, adding 3,944 distinct takes in seven new banks alongside the original 12 for a total of 12,936 recordings across 5,508 groups. Preserve the original selection on rebuild. The catalog and new banks are in Sources/NFLAudio. College audio, menu assets and the rules of play are unchanged.

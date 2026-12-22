@@ -9,13 +9,17 @@ enum FieldType {
     private static let widths = [4, 4, 9, 10, 8, 8, 8, 5, 6, 6, 10, 8, 5, 6, 4, 7, 8, 6, 8, 8, 8, 8, 8, 8, 8, 8, 4, 5, 7, 8, 7, 8, 10, 8, 8, 8, 8, 8, 8, 8, 8, 6, 8, 8, 8, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 9, 8, 8, 8, 6, 7, 6, 8, 4, 5, 8, 8, 8, 8, 8, 7, 8, 8, 6, 8, 8, 6, 10, 8, 8, 8, 8, 8, 8, 7, 8, 8, 9, 8, 8, 8, 8, 4, 8, 9]
     private static let starts = widths.reduce([0]) { $0+[$0.last!+$1] }
 
-    static func label(_ string: String, shadow: Bool = false) -> UIImageView {
+    private static let labels = ArtworkCache(megabytes:2)
+    static func bitmap(_ string: String) -> UIImage {
+        labels.image(string) { drawLabel(string) }
+    }
+    private static func drawLabel(_ string: String) -> UIImage {
         let glyphs = string.unicodeScalars.map { (32...126).contains($0.value) ? Int($0.value)-32:31 }
         let width = glyphs.reduce(0) { $0+widths[$1] }
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let size = CGSize(width:CGFloat(max(1,width)),height:14)
-        let image = UIGraphicsImageRenderer(size:size,format:format).image { renderer in
+        return UIGraphicsImageRenderer(size:size,format:format).image { renderer in
             renderer.cgContext.interpolationQuality = .none
             var x: CGFloat = 0
             for index in glyphs {
@@ -26,7 +30,9 @@ enum FieldType {
                 x += w
             }
         }
-        let v = UIImageView(image:image)
+    }
+    static func label(_ string: String, shadow: Bool = false) -> UIImageView {
+        let v = UIImageView(image:bitmap(string))
         v.isAccessibilityElement = true; v.accessibilityLabel = string
         v.layer.magnificationFilter = .nearest; v.layer.minificationFilter = .nearest
         if shadow {
@@ -110,6 +116,7 @@ enum TeamCardArt {
     static let blueStars = strips.map { multiply($0,0x5cc8ff) }
     static let redStars = strips.map { multiply($0,0xff4040) }
     private static let shadows = rims.map { multiply($0,0x606060) }
+    private static let tinted = ArtworkCache(megabytes:3)
 
     static func plate(_ r: CGRect,_ tint: Int,card: Bool = false) {
         let i = card ? 0:1
@@ -126,7 +133,8 @@ enum TeamCardArt {
         paint(rims[i],r.offsetBy(dx:2,dy:-2))
         // Cropping a tinted UIImage's CGImage loses the deferred tint.
         // Bake the color into the pixels before slicing the middle strip.
-        paint(multiply(fills[i],tint),r)
+        let fill = tinted.image("\(i):\(tint)") { multiply(fills[i],tint) }
+        paint(fill,r)
     }
 
     static func heading(_ title: String) {
@@ -142,7 +150,7 @@ enum TeamCardArt {
     }
 
     static func label(_ name: String,_ center: CGPoint,width: CGFloat = 94,outline: Int? = nil) {
-        guard let text = FieldType.label(name.uppercased()).image else { return }
+        let text = FieldType.bitmap(name.uppercased())
         let scale = min(1,width/text.size.width)
         let w = text.size.width*scale, h = text.size.height*scale
         let rect = box(center.x-w/2,center.y-h/2,w,h)
@@ -162,10 +170,15 @@ enum TeamCardArt {
         61:(7,8),64:(8,8),138:(8,8),139:(6,6),140:(7,7),141:(7,7),142:(8,8),143:(7,7),
         144:(8,8),145:(7,7),146:(7,8),147:(8,8),148:(7,7),149:(7,8),150:(8,8),151:(7,7)
     ]
+    // The picker always shows the fixed opening roster. Saved and edited
+    // rosters still calculate their own ratings on the matchup screen.
+    private static var ratingsByID = opening
     static func ratings(_ team: School) -> (Int,Int) {
-        if let rating = opening[team.id] { return rating }
+        if let rating = ratingsByID[team.id] { return rating }
         let chart = DepthChart(Campus.roster(team.id))
-        return (chart.rating(offense:true),chart.rating(offense:false))
+        let rating = (chart.rating(offense:true),chart.rating(offense:false))
+        ratingsByID[team.id] = rating
+        return rating
     }
 
     static func draw(_ team: School, name: String, mark: UIImage?, rect: CGRect, rating: (Int,Int)) {
@@ -229,7 +242,7 @@ extension Desk {
                 let count = min(4,shown.count-4*(i/4))
                 let x = 25+55*(4-count)+110*(i%4)
                 let rect = box(CGFloat(x),CGFloat(firstRow+38*(i/4)),106,34)
-                let name = NFL.clubs[team.id]?.team.team ?? team.name
+                let name = team.nfl ? (NFL.clubs[team.id]?.team.team ?? team.name):team.name
                 let rating = TeamCardArt.ratings(team)
                 TeamCardArt.draw(team,name:name,mark:mark(team.id),rect:rect,rating:rating)
                 let b = button(name,rect) { done(team.id) }
@@ -458,7 +471,7 @@ extension Desk {
                     c.key("RESET",box(393,y,67,26),0x96313a) {
                         self.notify("Reset slot \(row+1)?","This erases this save on this device.","Reset") {
                             do {
-                                try FileManager.default.removeItem(at:Storage.url(i)); self.slots[i] = nil; self.slotPage(senior,true)
+                                try self.storage.remove(i); self.slots[i] = nil; self.slotPage(senior,true)
                             } catch { self.notify("RESET FAILED",error.localizedDescription) }
                         }
                     }
@@ -536,7 +549,7 @@ extension Desk {
         }
     }
     func exportSave(_ i: Int) {
-        let u = Storage.url(i)
+        let u = storage.exportURL(i)
         let picker = UIDocumentPickerViewController(forExporting:[u],asCopy:true)
         present(picker,animated:true)
     }
@@ -553,7 +566,7 @@ extension Desk {
         guard let url = urls.first, slots[importIndex] == nil else { return }
         do {
             let slot = try Storage.decode(Data(contentsOf:url),career:importCareer)
-            try Storage.write(slot,importIndex); slots[importIndex] = slot; slotPage(importCareer,true)
+            try storage.replace(slot,importIndex); slots[importIndex] = slot; slotPage(importCareer,true)
         } catch { GameDiagnostics.shared.failure("save.import",error); notify("IMPORT FAILED","Choose a Heisman 27 or NativePass JSON save for the selected mode.") }
     }
     func openSlot(_ i: Int) {
@@ -608,10 +621,10 @@ extension Desk {
                 }
             }
         }
-        var groups = [String]()
+        var groups = [String](), seen = Set<String>()
         for t in all {
             let name = hs ? t.state:t.conference
-            if !groups.contains(name) { groups.append(name) }
+            if seen.insert(name).inserted { groups.append(name) }
         }
         if hs { groups.sort() }
         let cols = hs ? 8:4
@@ -624,7 +637,7 @@ extension Desk {
             key(g,box(x+3,CGFloat(row)*h,w-6,h-5),nil,8,list) {
                 let members = all.filter { hs ? $0.state == g:$0.conference == g }
                 let groups = { self.pick(hs,title,level:level,back:back,done:done) }
-                if hs { self.highSchoolList(members,g,0,back:groups,done:done) }
+                if hs { self.highSchoolList(members.sorted { $0.name < $1.name },g,0,back:groups,done:done) }
                 else { self.teamGrid(members,title:title,conference:g,back:groups,done:done) }
             }
         }
@@ -636,7 +649,7 @@ extension Desk {
                 let query = a.textFields?.first?.text ?? ""
                 let found = (hs ? Campus.schools:Campus.colleges).filter { ($0.name+" "+$0.mascot+" "+$0.abbr).localizedCaseInsensitiveContains(query) }
                 let groups = { self.pick(hs,title,level:level,back:back,done:done) }
-                if hs { self.highSchoolList(found,"SEARCH",0,back:groups,done:done) }
+                if hs { self.highSchoolList(found.sorted { $0.name < $1.name },"SEARCH",0,back:groups,done:done) }
                 else {
                     self.teamGrid(found.sorted { $0.name < $1.name },title:title,conference:"SEARCH",
                                   back:groups,done:done)
@@ -648,9 +661,8 @@ extension Desk {
     }
     func highSchoolList(_ all: [School],_ group: String,_ page: Int,back: @escaping () -> Void,done: @escaping (Int)->Void) {
         screen(); header(group,back)
-        let filtered = all.sorted { $0.name < $1.name }
         if all.isEmpty { text("NO SCHOOLS FOUND",box(25,100,430,48)) }
-        for (i,t) in filtered.dropFirst(page*12).prefix(12).enumerated() {
+        for (i,t) in all.dropFirst(page*12).prefix(12).enumerated() {
             let r = box(13+CGFloat(i%3)*153,34+CGFloat(i/3)*48,146,41)
             let b = key("",r,nil,8,nil) { done(t.id) }
             logo(t.id,box(6,6,29,29),b)
@@ -663,6 +675,7 @@ extension Desk {
         if (page+1)*12<all.count { key("NEXT",box(317,232,85,28)) { self.highSchoolList(all,group,page+1,back:back,done:done) } }
     }
     private func selectLeague(_ league: ExhibitionLeague) {
+        if league == .nfl && Audio.shared.enabled { CollegeAudio.preloadCatalog(nfl:true) }
         exhibitionLeague = league
         teams = league.matchup
         kits = [1,0]; stadiumID = 1
@@ -690,7 +703,7 @@ extension Desk {
         } else {
             for x in [CGFloat(80),378] { photo(FieldArt.graphic("badge"),box(x,8,21,21)) }
         }
-        let art = nfl ? nil:uniforms()
+        let previews = nfl ? nil:uniforms().previews
         for i in 0...1 {
             let x: CGFloat = i == 0 ? 11:409
             text("P\(i+1)",box(x,34,63,15))
@@ -715,7 +728,7 @@ extension Desk {
             let cx: CGFloat = i == 0 ? 124:356
             panel(box(cx-38,140,76,21),0x1b2839)
             panel(box(cx-45,147,90,7),0x1b2839)
-            let pose = art?.previews[i] ?? NFLArt.preview(t.id,kits[i])
+            let pose = previews?[i] ?? NFLArt.preview(t.id,kits[i])
             photo(pose,box(cx-56,43,111,111),flip:i==1)
             let name = nfl ? NFL.clubs[t.id]!.team.team:t.name
             text(name.uppercased(),box(i==0 ? 9:256,164,218,23),16)
@@ -926,9 +939,10 @@ extension Desk {
                 self.venue = id; self.stadiumID = 1
                 UserDefaults.standard.set(id,forKey:preference)
                 for case let button as Tile in list.subviews {
-                    highlight(button,button.tag == id)
+                    let selected = button.tag == id
+                    if button.accessibilityTraits.contains(.selected) != selected { highlight(button,selected) }
                 }
-                highlight(home,false)
+                if home.accessibilityTraits.contains(.selected) { highlight(home,false) }
                 desc.text = hint(name,neutral)
             }
             b.tag = id; b.accessibilityLabel = name

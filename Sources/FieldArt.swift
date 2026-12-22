@@ -1,6 +1,27 @@
 import UIKit
 import SpriteKit
 
+// Retain only immutable artwork. Budget by decoded pixels, not file size.
+// NSCache can discard entries under pressure without invalidating live views.
+final class ArtworkCache {
+    // Only the static portion of the score graphic. Live labels, clock,
+    // timeout markers and the actual team logos are separate views.
+    static let plates = ArtworkCache(megabytes:4)
+    private let cache = NSCache<NSString,UIImage>()
+    init(megabytes: Int) {
+        cache.totalCostLimit = megabytes*1024*1024
+        cache.countLimit = 512
+    }
+    func image(_ key: String, make: () -> UIImage) -> UIImage {
+        if let found = cache.object(forKey:key as NSString) { return found }
+        let image = make()
+        if let cg = image.cgImage {
+            cache.setObject(image,forKey:key as NSString,cost:cg.bytesPerRow*cg.height)
+        }
+        return image
+    }
+}
+
 // Match assets from the supplied game build. These are limited to the
 // field and the action, crowd and indicator frames used by the native game.
 // Field textures stay compressed. The player frames use indexed team colors.
@@ -31,18 +52,57 @@ final class FieldArt {
 
     let grass: SKTexture
     let crowd: SKTexture
-    private var teams = [[String: [Pose]]]()
-    private(set) var previews = [UIImage]()
     private static let field = texture(grassPNG)
     private static let fans = texture(crowdPNG)
     let ballKey: String
+    let ballIndex: Int
+
+    // Keep the launch scene and Exhibition picker cheap. At most four kits
+    // stay warm between games. Active scenes own their kits even on eviction.
+    private let teams: [Uniform]
+    private static let uniforms: NSCache<NSArray,Uniform> = {
+        let cache = NSCache<NSArray,Uniform>()
+        cache.countLimit = 4
+        return cache
+    }()
     init(kits: [[Int]] = [], ballKind: Int = 0) {
         ballKey = "ball"+String(ballKind+1)
+        ballIndex = ballKind
         grass = Self.field
         crowd = Self.fans
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        for home in [true, false] {
+        teams = (0...1).map { i in
+            guard kits.count == 2 else { return Uniform(nil,home:i == 0) }
+            let key = kits[i] as NSArray
+            if let existing = Self.uniforms.object(forKey:key) { return existing }
+            let uniform = Uniform(kits[i],home:i == 0)
+            Self.uniforms.setObject(uniform,forKey:key)
+            return uniform
+        }
+    }
+    var previews: [UIImage] { teams.map { $0.preview } }
+
+    // SpriteKit work stays on the scene thread. Only the four idle strips
+    // are requested at launch. Finish every match pose before the first snap.
+    func prepareForPlay() {
+        for team in teams where team.poses.count != Self.strips.count {
+            var textures = [SKTexture]()
+            for key in Self.strips.keys {
+                textures.append(contentsOf:team.frames(key).map(\.texture))
+            }
+            SKTexture.preload(textures) {}
+        }
+    }
+    func pose(_ key: String, frame: Int = 0, away: Bool = false) -> Pose {
+        let choices = teams[away ? 1:0].frames(key)
+        return choices[frame % choices.count]
+    }
+
+    private final class Uniform {
+        let mask: Int
+        let palette: [UInt32]
+        var poses = [String:[Pose]]()
+        lazy var preview = image(FieldArt.strips["stand"]!,0)
+        init(_ raw: [Int]?, home: Bool) {
             // Helmet, stripe, sweater, pants, socks and trim.
             var colors: [Int:Int] = [
                 0xff0000: home ? 0xffc82a : 0xda2426,
@@ -55,11 +115,10 @@ final class FieldArt {
                 0x007f00: home ? 0x102448 : 0xa39c93,
                 0xffff00: 0x151b27, 0x0000ff: 0xb97144, 0x000080: 0x744229
             ]
-            var mask = 1<<6
-            if kits.count == 2 {
-                let raw = kits[home ? 0:1]
+            var pattern = 1<<6
+            if let raw {
                 let k = raw.count >= 9 ? raw : [raw[0],0xffffff,raw[2],raw[1],raw[2],raw[3],raw[4],raw[5],raw[5]]
-                mask = k.count > 9 ? k[9]:mask
+                pattern = k.count > 9 ? k[9]:pattern
                 colors[0xff0000] = k[0]; colors[0x9e9e9e] = k[1]; colors[0x800000] = k[2]
                 colors[0x8080ff] = k[3]; colors[0x808080] = k[4]
                 colors[0xff00ff] = k[5]
@@ -68,50 +127,114 @@ final class FieldArt {
                 colors[0x008000] = k[8]; colors[0x007f00] = k[8]
                 colors[0x0000ff] = 0xb9885c; colors[0xffff00] = 0x000000
             }
-            let palette = Self.rgb.map { Self.color(colors[$0] ?? $0) }
-            var dict = [String: [Pose]]()
-            for (key, strip) in Self.strips {
-                let count = strip.bytes.count / (strip.w * strip.h)
-                let size = CGSize(width: CGFloat(strip.w), height: CGFloat(strip.h))
-                let painter = UIGraphicsImageRenderer(size: size, format: format)
-                var poses = [Pose]()
-                for frame in 0..<count {
-                    let img = painter.image { context in
-                        let c = context.cgContext
-                        c.setShouldAntialias(false)
-                        let start = frame*strip.w*strip.h
-                        // Locate the top of the helmet independently in each frame.
-                        let top = (0..<(strip.w*strip.h)).first { Self.rgb[Int(strip.bytes[start+$0])] == 0xff0000 }
-                        let ox = (top ?? 0)%strip.w-1, oy = (top ?? 0)/strip.w
-                        for y in 0..<strip.h {
-                            for x in 0..<strip.w {
-                                let pixel = Int(strip.bytes[(frame * strip.h + y) * strip.w + x])
-                                if pixel == 0 { continue }
-                                let keyColor = Self.rgb[pixel]
-                                if top != nil && (keyColor == 0xff0000 || keyColor == 0x800000) && (0..<5).contains(x-ox) && (0..<5).contains(y-oy) {
-                                    let pattern = mask & (1 << ((y-oy)*5+x-ox))
-                                    c.setFillColor(Self.color(colors[pattern == 0 ? 0xff0000:0x800000]!).cgColor)
-                                } else { c.setFillColor(palette[pixel].cgColor) }
-                                c.fill(CGRect(x: x, y: y, width: 1, height: 1))
-                            }
-                        }
+            mask = pattern
+            // Index zero is transparent, including on kits that use black.
+            var words = FieldArt.rgb.map { (UInt32(colors[$0] ?? $0) << 8 | 255).bigEndian }
+            words[0] = 0
+            palette = words
+        }
+
+        private static let space = CGColorSpace(name:CGColorSpace.sRGB)!
+        func image(_ strip: Strip,_ frame: Int) -> UIImage {
+            let count = strip.w*strip.h
+            let start = frame*count
+            let indices = strip.bytes[start..<(start+count)]
+            // Palette entries 1 and 2 are the two helmet colors. Locate the
+            // helmet separately in each frame before applying its 5×5 mask.
+            var pixels = indices.map { palette[Int($0)] }
+            if let top = indices.firstIndex(of:1) {
+                let ox = (top-start)%strip.w-1, oy = (top-start)/strip.w
+                for y in oy..<min(oy+5,strip.h) {
+                    for x in max(0,ox)..<min(ox+5,strip.w) {
+                        let i = y*strip.w+x, key = indices[start+i]
+                        guard key == 1 || key == 2 else { continue }
+                        let bit = 1 << ((y-oy)*5+x-ox)
+                        pixels[i] = palette[mask & bit == 0 ? 1:2]
                     }
-                    if key == "stand" && frame == 0 { previews.append(img) }
-                    let t = SKTexture(image: img)
-                    t.filteringMode = .nearest
-                    let pivot = CGPoint(x: CGFloat(strip.ox) / size.width, y: 1 - CGFloat(strip.oy) / size.height)
-                    poses.append(Pose(texture: t, pivot: pivot))
                 }
-                dict[key] = poses
             }
-            teams.append(dict)
+            let bytes = pixels.withUnsafeBytes { Data($0) }
+            let info = CGBitmapInfo(rawValue:CGImageAlphaInfo.premultipliedLast.rawValue |
+                                    CGBitmapInfo.byteOrder32Big.rawValue)
+            let cg = CGImage(width:strip.w,height:strip.h,bitsPerComponent:8,bitsPerPixel:32,
+                             bytesPerRow:strip.w*4,space:Self.space,bitmapInfo:info,
+                             provider:CGDataProvider(data:bytes as CFData)!,decode:nil,
+                             shouldInterpolate:false,intent:.defaultIntent)!
+            return UIImage(cgImage:cg)
+        }
+        func frames(_ key: String) -> [Pose] {
+            if let frames = poses[key] { return frames }
+            let strip = FieldArt.strips[key]!
+            let pivot = CGPoint(x:CGFloat(strip.ox)/CGFloat(strip.w),y:1-CGFloat(strip.oy)/CGFloat(strip.h))
+            let frames = (0..<(strip.bytes.count/(strip.w*strip.h))).map { frame -> Pose in
+                let img = key == "stand" && frame == 0 ? preview:image(strip,frame)
+                let texture = SKTexture(image:img)
+                texture.filteringMode = .nearest
+                return Pose(texture:texture,pivot:pivot)
+            }
+            poses[key] = frames
+            return frames
         }
     }
 
-    func pose(_ key: String, frame: Int = 0, away: Bool = false) -> Pose {
-        let choices = teams[away ? 1 : 0][key]!
-        return choices[frame % choices.count]
+    #if DEBUG && targetEnvironment(simulator)
+    static func rgba(_ image: UIImage) -> Data {
+        let info = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        let cg = image.cgImage!
+        let c = CGContext(data:nil,width:cg.width,height:cg.height,bitsPerComponent:8,
+                          bytesPerRow:cg.width*4,space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:info)!
+        c.draw(cg,in:CGRect(origin:.zero,size:image.size))
+        return Data(bytes:c.data!,count:cg.width*cg.height*4)
     }
+    // Compare the buffered path with the original one-pixel fills in a
+    // common color space. This includes the mask, transparency and row order.
+    static func checkSprites() {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        var oldTime = 0.0, newTime = 0.0, total = 0
+        let kits: [[Int]?] = [nil,nil,Campus.team(141).kits[0],Campus.team(35).kits[1],
+                              Campus.team(900004).kits[0],Campus.team(10001).kits[1]]
+        for (i,kit) in kits.enumerated() {
+            let team = Uniform(kit,home:i%2 == 0)
+            let colors = team.palette.map { color(Int(UInt32(bigEndian:$0) >> 8)).cgColor }
+            for (key,s) in strips {
+                let size = CGSize(width:CGFloat(s.w),height:CGFloat(s.h)), n = s.w*s.h
+                let painter = UIGraphicsImageRenderer(size:size,format:format)
+                for frame in 0..<(s.bytes.count/n) {
+                    let t = CACurrentMediaTime()
+                    let reference = painter.image { context in
+                        let c = context.cgContext
+                        c.setShouldAntialias(false)
+                        let start = frame*n
+                        let top = (0..<n).first { rgb[Int(s.bytes[start+$0])] == 0xff0000 }
+                        let ox = (top ?? 0)%s.w-1, oy = (top ?? 0)/s.w
+                        for j in 0..<n where s.bytes[start+j] != 0 {
+                            let x = j%s.w, y = j/s.w
+                            var pixel = Int(s.bytes[start+j])
+                            if top != nil && (rgb[pixel] == 0xff0000 || rgb[pixel] == 0x800000)
+                                && (0..<5).contains(x-ox) && (0..<5).contains(y-oy) {
+                                pixel = team.mask & (1 << ((y-oy)*5+x-ox)) == 0 ? 1:2
+                            }
+                            c.setFillColor(colors[pixel])
+                            c.fill(CGRect(x:x,y:y,width:1,height:1))
+                        }
+                    }
+                    let mid = CACurrentMediaTime()
+                    let candidate = team.image(s,frame)
+                    let end = CACurrentMediaTime()
+                    precondition(rgba(reference) == rgba(candidate),"Sprite mismatch \(i) \(key) \(frame)")
+                    oldTime += mid-t
+                    newTime += end-mid
+                    total += 1
+                }
+            }
+        }
+        precondition(total == 750)
+        let result = "Sprite RGBA checks \(total), simulator drawing ms: fills \(oldTime*1000), buffer \(newTime*1000)\n"
+        FileHandle.standardError.write(Data(result.utf8))
+    }
+    #endif
+
     private static func texture(_ png: String) -> SKTexture {
         let bytes = Data(base64Encoded: png, options: .ignoreUnknownCharacters)!
         let texture = SKTexture(image: UIImage(data: bytes, scale: 1)!)
@@ -283,9 +406,11 @@ X4z8Kc8X38+MR9oI9P0lbToGf7N5UqYadilZqWr49WNI9mJXsN1EmeyGC72SKkWLsQDs4sxuKQcz4coQ
 LcHNo/MCdWseq7ezL7A33UIjhyNdyOsMw4effl5eJJ6u9uhKMVozyHXssmmx2NHoGbFd+0OFR2XujxHgdRI/E3amyQFPWU0Dm9Hdqw5cd20ArziBuveBKGEAz0QWGJO4wrCiT0ts4DfJtCEispwHAMEhbkts3gI4LM26AGhVXuK2R8inzvyBBtnfXfZnyoP5yYf+r7VPhpUY/PuWFLr67dfsnQJ7zo5/V495pRABn4x1C7alB0Alrc2KOlpmOKw9NFC0thdfUkJvfbxph5h45JLYF2x56Zn+elixaOeV
 0KNi0qp8HKpLax4l4jDzhSic3oof3NqI0tFHFnhdLvR4qMyzqfEDJwq42SSRTmw4F4w6vkqPhqYZq1/ZMkp6/QxfYslYvOIzHLXJYfyfZuF//x8=
 """))
+    private static let decoded = ArtworkCache(megabytes:4)
     static func graphic(_ key: String,_ index: Int = 0) -> UIImage {
-        let bytes = resources[key+String(index)] ?? resources[key]!
-        return UIImage(data:bytes,scale:1)!
+        let numbered = key+String(index)
+        let name = resources[numbered] != nil ? numbered:key
+        return decoded.image(name) { UIImage(data:resources[name]!,scale:1)! }
     }
     private static let grassPNG = """
 iVBORw0KGgoAAAANSUhEUgAABRQAAADtCAYAAADOQ/meAAEAAElEQVR4nOy9e3ydVZU3/j235JzktGnapNJUGHqB2sIoeBkGRYRCRe2L4AyUi/iCpRYcHKQD
