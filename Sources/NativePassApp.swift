@@ -337,11 +337,15 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
         if flip { v.transform = CGAffineTransform(scaleX:-1,y:1) }
         (parent ?? board).addSubview(v)
     }
+    private var collegeMarks = [Int:UIImage]()
     func mark(_ id: Int) -> UIImage? {
         if NFL.ids.contains(id) { return NFLArt.logo(id) }
+        if let image = collegeMarks[id] { return image }
         let n = id - 32
         guard n >= 0 && n < 427, let crop = atlas.cropping(to:box(CGFloat(n%20)*32,CGFloat(n/20)*32,32,32)) else { return nil }
-        return UIImage(cgImage:crop)
+        let image = UIImage(cgImage:crop)
+        collegeMarks[id] = image
+        return image
     }
     func logo(_ id: Int,_ r: CGRect,_ parent: UIView? = nil) {
         if let image = mark(id) { photo(image,r,parent) }

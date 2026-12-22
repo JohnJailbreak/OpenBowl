@@ -1,5 +1,13 @@
 # Heisman 27 release notes
 
+## 0.26.0
+
+### iPhone performance
+
+- Prepare fewer images at launch and when changing uniforms. Reuse team graphics, player animations and scoreboards.
+- Redraw less of the screen during kicks and menu presses. Reduce repeated work while players move on the field.
+- Keep the existing controls, graphics, game rules, timing, audio library and save format.
+
 ## 0.25.0
 
 ### NFL Exhibition audio

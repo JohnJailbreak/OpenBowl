@@ -21,7 +21,15 @@ final class MenuCanvas: UIView {
     let layout: Layout
     private let controls: Overlay
     private var layers: [(MenuInk) -> Void] = []
-    var toast: String? { didSet { setNeedsDisplay() } }
+    var toast: String? { didSet { invalidate(box(0,110,480,48)) } }
+
+    // Menu artwork is drawn in the same centered coordinate system as the
+    // controls. Allow for the stepped shadow and the two-point press offset.
+    func invalidate(_ tile: CGRect) {
+        let s = layout.scale(bounds.size), r = tile.insetBy(dx:-5,dy:-5)
+        setNeedsDisplay(box(bounds.midX+(r.minX-240)*s,bounds.midY+(r.minY-135)*s,
+                            r.width*s,r.height*s).integral)
+    }
 
     init(_ board: Overlay, bounds: CGRect, base: Int, layout: Layout) {
         self.base = base
@@ -83,6 +91,7 @@ final class MenuCanvas: UIView {
         controls.addSubview(b)
         let face = fill ?? base
         art { pen in
+            guard pen.cg.boundingBoxOfClipPath.intersects(r.insetBy(dx:-5,dy:-5)) else { return }
             let pressed = b.isHighlighted && b.isEnabled
             let ctx = pen.cg
             ctx.saveGState()
@@ -127,7 +136,7 @@ final class MenuButton: UIButton {
     override var isHighlighted: Bool {
         didSet {
             guard oldValue != isHighlighted else { return }
-            canvas?.setNeedsDisplay()
+            canvas?.invalidate(frame)
             guard let line = meter else { return }
             CATransaction.begin()
             CATransaction.setDisableActions(true)

@@ -2,8 +2,10 @@ import Combine
 import SpriteKit
 import UIKit
 
-private extension FieldArt {
-    var ballIndex: Int { (Int(ballKey.dropFirst(4)) ?? 1)-1 }
+private extension SKLabelNode {
+    func showText(_ value: String) {
+        if text != value { text = value }
+    }
 }
 
 private extension Point {
@@ -75,7 +77,7 @@ final class FieldScene: SKScene, ObservableObject {
     private weak var mainTouch: UITouch?
     private weak var modeTouch: UITouch?
     private var steerOrigin: Point?
-    var art = FieldArt()
+    var art = FieldArt() { didSet { art.prepareForPlay() } }
     var timeScale = 1.0
     @Published var preSnap = false
     @Published var endPlay = false
@@ -256,6 +258,9 @@ final class FieldScene: SKScene, ObservableObject {
     private let topPanel = SKSpriteNode(color: FieldArt.color(0x0b2543), size: CGSize(width: 302, height: 20))
     private let bottomPanel = SKSpriteNode(color: FieldArt.color(0x0b2543), size: CGSize(width: 320, height: 17))
     private let gold = FieldArt.color(0xffd052)
+    private let starYellow = FieldArt.color(0xffff00), starRed = FieldArt.color(0xff0000)
+    private let highlightRed = FieldArt.color(0xff4040), highlightBlue = FieldArt.color(0x74a4ff)
+    private let highlightWhite = FieldArt.color(0xffffff)
     private var zoom = 2.0
     var cameraZoom = false
     private var gestureScale = 2.0
@@ -420,8 +425,9 @@ final class FieldScene: SKScene, ObservableObject {
             node.size = pose.texture.size()
             node.anchorPoint = pose.pivot
         }
-        node.xScale = facing < 0 ? -2 : 2
-        node.yScale = 2
+        let scale: CGFloat = facing < 0 ? -2:2
+        if node.xScale != scale { node.xScale = scale }
+        if node.yScale != 2 { node.yScale = 2 }
     }
 
     func start(live: Bool) {
@@ -531,13 +537,15 @@ final class FieldScene: SKScene, ObservableObject {
     private func pan(reset: Bool, delta: Double) {
         let aiming = model.phase == .ready || model.phase == .aiming
         let ball = model.ballSpot
-        let farthest = model.receivers.map { ($0.pos - model.qb.pos).length }.max() ?? 300
-        let aimZoom = min(2, max(1.6, 3.2 - 360 / max(1, farthest)))
         if let k = model.kickoff, k.received == nil {
             let lead = min(125.0,Double(model.liveTicks)*2)
             followKick(max(260,k.ball.x-lead))
             return
         }
+        // Only an aiming camera with zoom enabled uses receiver distances.
+        // Keep the original order and distances, without allocating an array.
+        let needsRange = aiming && (!contest || cameraZoom)
+        let farthest = needsRange ? model.receivers.lazy.map { ($0.pos - self.model.qb.pos).length }.max() ?? 300:300
         if contest {
             let full = 540 / Double(size.height)
             let scale = FieldCamera.zoom(zoom/full,enabled:cameraZoom,aiming:aiming,
@@ -552,6 +560,7 @@ final class FieldScene: SKScene, ObservableObject {
             positionCamera()
             return
         }
+        let aimZoom = min(2, max(1.6, 3.2 - 360 / max(1, farthest)))
         let ideal = aiming ? aimZoom : 1.2
         if reset { zoom = 2 }
         else { zoom += (ideal - zoom) * (1 - pow(0.98, delta * 60)) }
@@ -701,18 +710,23 @@ final class FieldScene: SKScene, ObservableObject {
     private func showPlayer(_ index: Int, _ p: Point, _ key: String, frame: Int = 0,
                             facing: Double = 1, away: Bool = false) {
         let n = players[index]
-        n.isHidden = false
+        if n.isHidden { n.isHidden = false }
         setPose(n, art.pose(key, frame: frame, away: away != mirroredKits), facing: facing)
-        n.position = p.cg
-        n.zRotation = 0
-        n.zPosition = 10 - CGFloat(p.y / 100)
+        if n.position != p.cg { n.position = p.cg }
+        if n.zRotation != 0 { n.zRotation = 0 }
+        let depth = 10 - CGFloat(p.y / 100)
+        if n.zPosition != depth { n.zPosition = depth }
         let shadow = shadows[index]
-        shadow.position = p.cg; shadow.isHidden = false
+        if shadow.position != p.cg { shadow.position = p.cg }
+        if shadow.isHidden { shadow.isHidden = false }
         if key.hasPrefix("dive") || key.hasPrefix("falling") {
-            shadow.setScale(1); shadow.texture = n.texture
-            shadow.size = n.size; shadow.anchorPoint = n.anchorPoint
-            shadow.color = .black; shadow.colorBlendFactor = 1
-            shadow.alpha = 0.2; shadow.xScale = n.xScale; shadow.yScale = -0.6
+            if shadow.texture !== n.texture {
+                shadow.setScale(1); shadow.texture = n.texture
+                shadow.size = n.size; shadow.anchorPoint = n.anchorPoint
+                shadow.color = .black; shadow.colorBlendFactor = 1
+                shadow.alpha = 0.2; shadow.yScale = -0.6
+            }
+            shadow.xScale = n.xScale
         } else if shadow.texture != nil {
             shadow.texture = nil; shadow.setScale(1); shadow.size = CGSize(width:20,height:5)
             shadow.anchorPoint = CGPoint(x:0.5,y:0.5); shadow.alpha = 0.3
@@ -791,7 +805,8 @@ final class FieldScene: SKScene, ObservableObject {
     private func showKickoff(_ k: Kickoff) {
         let t = model.ticks-k.contact
         let dead = model.phase == .dead, caught = k.received != nil
-        for node in dots+dotShadows { node.isHidden = true }
+        for node in dots where !node.isHidden { node.isHidden = true }
+        for node in dotShadows where !node.isHidden { node.isHidden = true }
         let runner = model.receivers[4]
         if caught { showCarrier(0,runner,down:dead && model.result == .keeper && !model.outOfBounds,age:recoveryTicks) }
         else { showPlayer(0,runner.pos,runner.velocity.length < 0.12 ? "stand":"run",frame:runner.runFrame,facing:runner.facing) }
@@ -816,8 +831,8 @@ final class FieldScene: SKScene, ObservableObject {
             }
         }
         if !dead && !replaying {
-            if caught { ring(0,runner.pos,0xff4040,48.8,0.65) }
-            else { ring(0,runner.pos,0xffffff,32,0.68) }
+            if caught { ring(0,runner.pos,highlightRed,48.8,0.65) }
+            else { ring(0,runner.pos,highlightWhite,32,0.68) }
         }
         if dead, let i = model.tackler, i < 10 {
             let r = model.coverage[i]
@@ -832,7 +847,7 @@ final class FieldScene: SKScene, ObservableObject {
                 guard receiving ? i < model.returnStars:i-11 < model.coverageStars else { continue }
                 let p = players[i].position
                 stars[i].position = CGPoint(x:p.x,y:p.y+39)
-                stars[i].color = FieldArt.color(receiving ? 0xffff00:0xff0000)
+                stars[i].color = receiving ? starYellow:starRed
                 stars[i].alpha = i == 0 && caught ? 1:alpha
                 stars[i].isHidden = false
             }
@@ -853,7 +868,8 @@ final class FieldScene: SKScene, ObservableObject {
         let t = model.ticks
         let homeScored = model.pickSix ? !mirroredKits:mirroredKits
         updateSidelines(celebrating:dead && homeScored && (model.pickSix || model.result == .touchdown))
-        for node in stars+outlines { node.isHidden = true }
+        for node in stars where !node.isHidden { node.isHidden = true }
+        for node in outlines where !node.isHidden { node.isHidden = true }
         callout.isHidden = true
         routes.isHidden = !ready || defending || replaying
         for n in [topLabel,bottomLabel] { n.isHidden = contest }
@@ -862,12 +878,14 @@ final class FieldScene: SKScene, ObservableObject {
             stripes[i].position.x = i == 0 ? model.scrimmage : yardLine
             stripes[i].isHidden = replaying || model.returning || model.interceptor != nil || (i == 1 && yardLine >= 2300)
         }
-        for n in rings { n.isHidden = true }
+        for n in rings where !n.isHidden { n.isHidden = true }
         for i in targets.indices {
             targets[i].isHidden = defending || !ready || !contest || !names.indices.contains(i) || names[i].isEmpty
-            targets[i].xScale = leftward ? -1:1
-            targets[i].horizontalAlignmentMode = leftward ? .left:.right
-            targets[i].text = names.indices.contains(i) ? names[i] : ""
+            let scale: CGFloat = leftward ? -1:1
+            if targets[i].xScale != scale { targets[i].xScale = scale }
+            let align: SKLabelHorizontalAlignmentMode = leftward ? .left:.right
+            if targets[i].horizontalAlignmentMode != align { targets[i].horizontalAlignmentMode = align }
+            targets[i].showText(names.indices.contains(i) ? names[i] : "")
             targets[i].position = (model.receivers[i].pos + Point(-15,13)).cg
         }
         if let k = model.kickoff { showKickoff(k); return }
@@ -883,17 +901,17 @@ final class FieldScene: SKScene, ObservableObject {
         let highlight = ready && contest && visibleArt && !defending
         let pick = model.interceptionSpot != nil
         if pick && !dead && visibleArt {
-            if let k = model.chaser { ring(0,model.pursuer(k).pos,0xff4040,48.8,0.65) }
-            else { ring(0,model.ballSpot,0xff4040,48.8,0.65) }
+            if let k = model.chaser { ring(0,model.pursuer(k).pos,highlightRed,48.8,0.65) }
+            else { ring(0,model.ballSpot,highlightRed,48.8,0.65) }
         } else if defending && visibleArt && !dead {
             for i in model.coverage.indices where model.motion[i].down == 0 {
                 let selected = ready ? i == 2:model.defender == i
-                ring(i,model.coverage[i].pos,selected ? 0xff4040:0x74a4ff,selected ? 48.8:44,selected ? 0.65:0.32)
+                ring(i,model.coverage[i].pos,selected ? highlightRed:highlightBlue,selected ? 48.8:44,selected ? 0.65:0.32)
             }
         }
-        if highlight && !defending { ring(7,model.receivers[4].pos,0x74a4ff,44,1) }
+        if highlight && !defending { ring(7,model.receivers[4].pos,highlightBlue,44,1) }
         if contest && !air && !dead && !spilled && visibleArt && (!pick || model.chaser != nil) {
-            ring(defending ? 7:6,model.ballSpot,0xffffff,32,0.68)
+            ring(defending ? 7:6,model.ballSpot,highlightWhite,32,0.68)
         }
         // All eleven original offensive players can make the stop, including
         // a lineman after the pocket dissolves. Keep the original uniform.
@@ -1014,12 +1032,14 @@ final class FieldScene: SKScene, ObservableObject {
             let pulse = CGFloat(0.68+0.32*cos(idle*6))
             for i in players.indices where !players[i].isHidden {
                 let p = players[i]
-                let n = outlines[i]
-                n.position = p.position; n.xScale = p.xScale; n.zPosition = p.zPosition-0.01
-                n.isHidden = !highlight
-                n.alpha = pulse
+                if highlight {
+                    let n = outlines[i]
+                    n.position = p.position; n.xScale = p.xScale; n.zPosition = p.zPosition-0.01
+                    n.isHidden = false
+                    n.alpha = pulse
+                }
                 let offense = i < 5 || (9...13).contains(i) || i == 19
-                stars[i].color = FieldArt.color(offense == defending ? 0xff4040:0xffff00)
+                stars[i].color = offense == defending ? highlightRed:starYellow
                 stars[i].position = CGPoint(x:p.position.x,y:p.position.y+39)
                 stars[i].alpha = ready ? pulse:0.92
                 stars[i].isHidden = (9...17).contains(i) || (!ready && i == 0 && model.carrier != -1)
@@ -1027,13 +1047,13 @@ final class FieldScene: SKScene, ObservableObject {
         }
         star.position = (model.ballSpot + Point(0,41)).cg
         star.isHidden = air || dead || contest
-        if !replaying && !dead && turf.childNode(withName:"timeout") == nil {
+        if !replaying && !dead {
             let sinceCatch = t-model.caughtAt, sinceTruck = t-model.truckAt
             let age = spilled ? t-model.spillAt:min(sinceTruck,sinceCatch)
-            if age < 34 && !pick {
+            if age < 34 && !pick && turf.childNode(withName:"timeout") == nil {
                 callout.isHidden = false
                 callout.alpha = CGFloat(min(1,Double(34-age)/18))
-                callout.text = spilled ? "Fumble!" : (sinceTruck < sinceCatch ? "TRUCKED!":"Caught!")
+                callout.showText(spilled ? "Fumble!" : (sinceTruck < sinceCatch ? "TRUCKED!":"Caught!"))
                 // Leave room for the elevated ball and the star over it.
                 let high = !spilled && sinceCatch <= sinceTruck && model.catchHigh
                 callout.position = (model.ballSpot+Point(0,(high ? 79:47)+Double(age)*0.65)).cg
@@ -1042,8 +1062,8 @@ final class FieldScene: SKScene, ObservableObject {
         }
         for i in dots.indices {
             let visible = aiming && !defending && !replaying && i < model.dots.count
-            dots[i].isHidden = !visible
-            dotShadows[i].isHidden = !visible
+            if dots[i].isHidden == visible { dots[i].isHidden = !visible }
+            if dotShadows[i].isHidden == visible { dotShadows[i].isHidden = !visible }
             if visible {
                 let f = model.dots[i]
                 dotShadows[i].position = (qb + f.ground).cg
@@ -1067,32 +1087,32 @@ final class FieldScene: SKScene, ObservableObject {
             // Keep the default passing lane clear of the UIKit pause button.
             topPanel.isHidden = !aiming || defending || replaying || (model.mode == .normal && model.pull?.keeper != true)
             topLabel.isHidden = topPanel.isHidden
-            topLabel.text = model.pull?.keeper == true ? "QB RUN" : model.mode.rawValue
+            topLabel.showText(model.pull?.keeper == true ? "QB RUN" : model.mode.rawValue)
             return
         }
         let label = PassingDrill.playNames[concept].uppercased()
         let pass = model.mode.rawValue
         let tally = "\(catches)/\(attempts)"
-        topLabel.text = "\(label)    •    \(pass)    •    REC  \(tally)"
-        bottomLabel.fontColor = .white
+        topLabel.showText("\(label)    •    \(pass)    •    REC  \(tally)")
+        let tint: UIColor = model.result == nil ? .white:gold
+        if bottomLabel.fontColor != tint { bottomLabel.fontColor = tint }
         if let result = model.result {
             let yards = model.carrier != nil ? "  \(model.gained) YD" : ""
-            bottomLabel.text = result.rawValue + yards + "    •    TAP TO REPEAT"
-            bottomLabel.fontColor = gold
+            bottomLabel.showText(result.rawValue + yards + "    •    TAP TO REPEAT")
         } else if ready {
-            bottomLabel.text = "PULL LEFT TO SNAP    •    LIFT TO THROW"
+            bottomLabel.showText("PULL LEFT TO SNAP    •    LIFT TO THROW")
         } else if aiming {
             if model.pull?.keeper == true {
-                bottomLabel.text = "RELEASE FOR QB RUN"
+                bottomLabel.showText("RELEASE FOR QB RUN")
             } else {
                 let strength = Int(min(100, model.pull?.vector.length ?? 0))
                 let next = model.mode.cycled(extended: extended).rawValue
-                bottomLabel.text = "\(strength)%    •    TAP 2ND FINGER FOR \(next)"
+                bottomLabel.showText("\(strength)%    •    TAP 2ND FINGER FOR \(next)")
             }
         } else if air {
-            bottomLabel.text = "PASS IN FLIGHT"
+            bottomLabel.showText("PASS IN FLIGHT")
         } else {
-            bottomLabel.text = "DRAG TO RUN"
+            bottomLabel.showText("DRAG TO RUN")
         }
     }
 
@@ -1226,9 +1246,9 @@ final class FieldScene: SKScene, ObservableObject {
         if chasing { model.control(.zero) } else { model.cancelGesture() }
         render()
     }
-    private func ring(_ i: Int,_ pos: Point,_ color: Int,_ w: CGFloat,_ opacity: CGFloat) {
+    private func ring(_ i: Int,_ pos: Point,_ color: UIColor,_ w: CGFloat,_ opacity: CGFloat) {
         let n = rings[i]
-        n.isHidden = false; n.color = FieldArt.color(color)
+        n.isHidden = false; n.color = color
         n.size = CGSize(width:w,height:w); n.alpha = opacity; n.position = pos.cg
     }
 
@@ -1410,7 +1430,9 @@ final class FieldScene: SKScene, ObservableObject {
         let tracking = k.punt ? k.ball.x+80:max(center,k.ball.x)
         let fraction = min(1,Double(k.flightAge)/56)
         followKick(flight ? (k.phase == .flight ? center+(tracking-center)*fraction:tracking):center)
-        for n in rings+stars+outlines { n.isHidden = true }
+        for n in rings where !n.isHidden { n.isHidden = true }
+        for n in stars where !n.isHidden { n.isHidden = true }
+        for n in outlines where !n.isHidden { n.isHidden = true }
         let done = k.phase == .done
         let carrying = k.phase == .returning
         for i in k.unit.indices {
@@ -1441,18 +1463,18 @@ final class FieldScene: SKScene, ObservableObject {
                 showPlayer(i,pos,pose,frame:pose == "dive" ? 2:frame+i,facing:dir,away:away)
             }
         }
-        if !flight && !k.punt { ring(0,k.unit[0],0xffffff,32,0.47) }
+        if !flight && !k.punt { ring(0,k.unit[0],highlightWhite,32,0.47) }
         if k.punt && flight && !done {
             if k.cpu {
-                if carrying { ring(0,k.returner,0xff4040,48.8,0.65) }
-                else { ring(0,k.returner,0x74a4ff,36,1) }
-            } else if k.selected >= 0 { ring(0,k.coverage[k.selected],0xff4040,48.8,0.65) }
+                if carrying { ring(0,k.returner,highlightRed,48.8,0.65) }
+                else { ring(0,k.returner,highlightBlue,36,1) }
+            } else if k.selected >= 0 { ring(0,k.coverage[k.selected],highlightRed,48.8,0.65) }
         }
         if !flight && !snapped {
             for i in players.indices where !players[i].isHidden && (k.punt || i != 1) {
                 let p = players[i]
                 stars[i].alpha = 1
-                stars[i].color = FieldArt.color((i < 11) == k.cpu ? 0xff4040:0xffff00)
+                stars[i].color = (i < 11) == k.cpu ? highlightRed:starYellow
                 stars[i].position = CGPoint(x:p.position.x,y:p.position.y+37)
                 stars[i].isHidden = false
                 if !k.punt {
@@ -1461,7 +1483,7 @@ final class FieldScene: SKScene, ObservableObject {
                     n.zPosition = p.zPosition-0.01; n.isHidden = false
                 }
             }
-        } else { for n in outlines { n.isHidden = true } }
+        }
         setPose(football,art.pose(art.ballKey,frame:k.ticks/4))
         football.position = (k.ball+Point(0,max(1,k.height))).cg
         football.zRotation = flight ? CGFloat(k.flightAge)*0.24:0

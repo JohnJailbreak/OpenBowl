@@ -89,26 +89,29 @@ V4UtbwW5CaL2P/z+iU9379/F9vdpT7in/90b36+8+lH+eYGJ05Xgbx6oWiyEEoyWUf82xuQHhkmA1j/4
 CEl06UGWPqFw31/O2KBbkdB4vBzXQzeopkRI37+P2jruuX5wZEhL9SAKaXR1/OPziezTRILy6W6Pipvl5s4gVEPK6b5fR5C5gcyr4pPNSScxbeh/Wu
 L//X8=
 """))
-    static func layer(_ key: String) -> UIImage { UIImage(data:layers[key]!)! }
+    private static let images = layers.mapValues { UIImage(data:$0)! }
+    static func layer(_ key: String) -> UIImage { images[key]! }
     static func frame(_ size: CGSize) -> CGRect {
         let fit = min(1,size.width*0.38/744,size.height*0.13/84)
         let w = 744*fit, h = 84*fit
         return box(((size.width-w)/2).rounded(),(size.height-h).rounded(),w,h)
     }
     static func plate(_ side: Int,_ colors: [Int]) -> UIImage {
-        let format = UIGraphicsImageRendererFormat(); format.scale = 1
-        let rect = box(0,0,638,72)
-        return UIGraphicsImageRenderer(size:rect.size,format:format).image { ctx in
-            ctx.cgContext.interpolationQuality = .none
-            let active = side == 0 ? "away":"home"
-            layer("backing").draw(in:rect)
-            layer(active+"color").withTintColor(rgba(colors[side]),renderingMode:.alwaysOriginal).draw(in:rect)
-            layer(active+"overlay").draw(in:rect,blendMode:.multiply,alpha:1)
-            for i in 0...1 {
-                layer(i == 0 ? "away":"home").withTintColor(rgba(colors[i]),renderingMode:.alwaysOriginal).draw(in:rect)
+        ArtworkCache.plates.image("espn:\(side):\(colors[0]):\(colors[1])") {
+            let format = UIGraphicsImageRendererFormat(); format.scale = 1
+            let rect = box(0,0,638,72)
+            return UIGraphicsImageRenderer(size:rect.size,format:format).image { ctx in
+                ctx.cgContext.interpolationQuality = .none
+                let active = side == 0 ? "away":"home"
+                layer("backing").draw(in:rect)
+                layer(active+"color").withTintColor(rgba(colors[side]),renderingMode:.alwaysOriginal).draw(in:rect)
+                layer(active+"overlay").draw(in:rect,blendMode:.multiply,alpha:1)
+                for i in 0...1 {
+                    layer(i == 0 ? "away":"home").withTintColor(rgba(colors[i]),renderingMode:.alwaysOriginal).draw(in:rect)
+                }
+                layer("overlay").draw(in:rect,blendMode:.multiply,alpha:1)
+                layer(active+"arrow").draw(at:CGPoint(x:side == 0 ? 175:441,y:8))
             }
-            layer("overlay").draw(in:rect,blendMode:.multiply,alpha:1)
-            layer(active+"arrow").draw(at:CGPoint(x:side == 0 ? 175:441,y:8))
         }
     }
 }
@@ -1186,17 +1189,20 @@ extension Desk {
         let base = panel(box(0,0,640,77),0,0,strip)
         base.transform = CGAffineTransform(scaleX:222.0/640,y:222.0/640)
         base.center = CGPoint(x:111,y:13.355)
-        let format = UIGraphicsImageRendererFormat(); format.scale = 1
-        let art = UIGraphicsImageRenderer(size:base.bounds.size,format:format).image { ctx in
-            ctx.cgContext.interpolationQuality = .none
-            let rect = base.bounds
-            FieldArt.graphic("abcbacking").draw(in:rect)
-            for i in 0...1 {
-                let shade = rgba(Campus.team(teams[i]).color)
-                FieldArt.graphic(i == 0 ? "abcaway":"abchome").withTintColor(shade,renderingMode:.alwaysOriginal).draw(in:rect)
+        let colors = teams.map { Campus.team($0).color }
+        let art = ArtworkCache.plates.image("abc:\(match.side):\(colors[0]):\(colors[1])") {
+            let format = UIGraphicsImageRendererFormat(); format.scale = 1
+            return UIGraphicsImageRenderer(size:base.bounds.size,format:format).image { ctx in
+                ctx.cgContext.interpolationQuality = .none
+                let rect = base.bounds
+                FieldArt.graphic("abcbacking").draw(in:rect)
+                for i in 0...1 {
+                    let shade = rgba(colors[i])
+                    FieldArt.graphic(i == 0 ? "abcaway":"abchome").withTintColor(shade,renderingMode:.alwaysOriginal).draw(in:rect)
+                }
+                FieldArt.graphic("abcoverlay").draw(in:rect,blendMode:.multiply,alpha:1)
+                FieldArt.graphic(match.side == 0 ? "abcawayarrow":"abchomearrow").draw(in:rect)
             }
-            FieldArt.graphic("abcoverlay").draw(in:rect,blendMode:.multiply,alpha:1)
-            FieldArt.graphic(match.side == 0 ? "abcawayarrow":"abchomearrow").draw(in:rect)
         }
         photo(art,base.bounds,base)
         @discardableResult func label(_ title: String,_ r: CGRect,_ size: CGFloat,_ align: NSTextAlignment = .center) -> UILabel {
@@ -1365,28 +1371,29 @@ extension Desk {
     }
     func watchPlay() {
         if scene.replaying { return }
+        let play = scene.result
         // The end-zone gesture is available until the runner crosses the
         // goal line. Only the whistle displays a touchback result.
-        if scene.result.interceptor == nil && (!scene.result.returning || scene.result.carrier != nil)
-            && !scene.preSnap && (playerLabel == nil || scene.result.carrier != lastCarrier) {
-            playerRibbon(); lastCarrier = scene.result.carrier
+        if play.interceptor == nil && (!play.returning || play.carrier != nil)
+            && !scene.preSnap && (playerLabel == nil || play.carrier != lastCarrier) {
+            playerRibbon(); lastCarrier = play.carrier
         }
         // Also restore the live control after resuming from pause. A
         // handoff or completion has a holder, an airborne pass does not.
-        if scene.result.phase == .running && scene.result.carrier != nil && !scene.endPlay {
+        if play.phase == .running && play.carrier != nil && !scene.endPlay {
             clockControl()
         }
-        if !passed && scene.result.flight != nil {
+        if !passed && play.flight != nil {
             passed = true
             Audio.shared.cue("throw")
-            Audio.shared.college.pass(scene.result)
+            Audio.shared.college.pass(play)
         }
-        if !scene.preSnap && !scene.result.returning && phaseButton != nil {
+        if !scene.preSnap && !play.returning && phaseButton != nil {
             snapBar?.removeFromSuperview(); phaseButton?.removeFromSuperview()
             phaseButton = nil; snapBar = nil
             if defensive { switchControl() }
         }
-        if scene.result.interceptor != nil { turnoverControls(scene.result) }
+        if play.interceptor != nil { turnoverControls(play) }
         if !match.ot && !match.tryPlay {
             let t = max(0,match.clock-scene.elapsed)
             if t == 0 { clockButton?.removeFromSuperview() }
@@ -1396,7 +1403,6 @@ extension Desk {
         if scene.endPlay {
             timer?.invalidate(); timer = nil
             if prefs.vibration { UIImpactFeedbackGenerator(style:.light).impactOccurred() }
-            let play = scene.result
             if play.result == .sack {
                 // A mutating optional chain on match.pulse holds write access
                 // to the whole match. Reading match.side inside it traps.
@@ -1644,6 +1650,7 @@ extension Desk {
         }
         let layer = KickLayer(frame:view.bounds)
         layer.autoresizingMask = [.flexibleWidth,.flexibleHeight]
+        layer.contentMode = .redraw
         layer.isOpaque = false; layer.backgroundColor = .clear
         layer.host = self; kickView = layer
         view.insertSubview(layer,belowSubview:board)
@@ -1654,6 +1661,7 @@ extension Desk {
     }
     private func stepKick() {
         guard var k = kickState, let layer = kickView else { return }
+        let previous = k.phase
         if k.puntNotice != nil { meterStart = CACurrentMediaTime(); return }
         let now = CACurrentMediaTime()
         if now-meterStart > 0.2 {
@@ -1685,10 +1693,12 @@ extension Desk {
                 Audio.shared.college.puntReturn(spot:Int(((2300-k.landing.x)/20).rounded()))
             }
         }
-        kickState = k; scene.specialFrame(k); layer.setNeedsDisplay()
+        kickState = k; scene.specialFrame(k)
+        layer.refresh(k,previous:previous)
         if !match.tryPlay && !match.ot && k.liveTicks > 0 {
             let seconds = max(0,match.clock-(k.punt ? k.liveTicks/60:min(4,k.liveTicks/60)))
-            scoreLabel?.text = String(format:"%d:%02d",seconds/60,seconds%60)
+            let time = String(format:"%d:%02d",seconds/60,seconds%60)
+            if scoreLabel?.text != time { scoreLabel?.text = time }
         }
         if k.phase == .flight { snapBar?.removeFromSuperview(); snapBar = nil }
         if k.phase != .power { phaseButton?.removeFromSuperview(); phaseButton = nil }
@@ -2530,6 +2540,7 @@ extension Desk {
                                             self.documentPicker(picker,didPickDocumentsAt:[file])
                                             precondition(self.logFile == nil && !FileManager.default.fileExists(atPath:file.path))
                                             self.home(3); tap("Export Debug Log"); grab("71-after-game")
+                                            FieldArt.checkSprites()
                                             try! Data("screens passed".utf8).write(to:root.appendingPathComponent("smoke-ok.txt"))
                                         }
                                     }
@@ -2747,6 +2758,40 @@ final class KickLayer: UIView {
     private var began = 0.0, travel = 0.0
     private var taps = TouchSequence()
     private weak var finger: UITouch?
+    private var lastGuide = CGRect.null
+    private var scale: CGFloat { min(bounds.width/480,bounds.height/270) }
+
+    // Only the overlay is invalidated. The 60 Hz clock, live rush and
+    // SpriteKit scene keep updating through the kick, flight and return.
+    func refresh(_ k: SpecialTeams,previous: SpecialTeams.Phase) {
+        if k.phase != previous {
+            setNeedsDisplay()
+        } else if k.phase == .power && !k.cpu {
+            let s = scale
+            setNeedsDisplay(box(bounds.midX-128*s,bounds.midY-103*s,256*s,32*s).insetBy(dx:-2,dy:-2))
+        } else if k.phase == .direction, let desk = host {
+            let guide = Guide(k,desk)
+            setNeedsDisplay(lastGuide.union(guide.area(scale)))
+        }
+    }
+    private struct Guide {
+        let origin, left, right, end: CGPoint
+        @MainActor init(_ k: SpecialTeams,_ desk: Desk) {
+            func edge(_ offset: Double) -> CGPoint {
+                desk.scene.kickPixel(k.kicker+Point(k.axis,-offset).unit*k.guideLength)
+            }
+            origin = desk.scene.kickPixel(k.kicker)
+            left = k.punt ? edge(-k.limit):desk.scene.kickPixel(Point(2500,270))
+            right = k.punt ? edge(k.limit):desk.scene.kickPixel(Point(2500,208))
+            end = edge(k.targetOffset)
+        }
+        func area(_ scale: CGFloat) -> CGRect {
+            let x = min(origin.x,left.x,right.x,end.x), y = min(origin.y,left.y,right.y,end.y)
+            let farX = max(origin.x,left.x,right.x,end.x), farY = max(origin.y,left.y,right.y,end.y)
+            let pad = 6*scale+2 // rotated arrowhead, stroke and antialiasing
+            return box(x,y,farX-x,farY-y).insetBy(dx:-pad,dy:-pad)
+        }
+    }
     // View-space deltas exclude the camera pan. Convert once to the
     // kicker's room coordinates, just as for a standard runner.
     private func delta(_ touch: UITouch,_ desk: Desk) -> Point {
@@ -2811,32 +2856,25 @@ final class KickLayer: UIView {
     }
     override func draw(_ rect: CGRect) {
         guard let desk = host, let k = desk.kickState, let c = UIGraphicsGetCurrentContext() else { return }
-        let scale = min(bounds.width/480,bounds.height/270)
+        let scale = self.scale
+        lastGuide = .null
         if k.phase == .direction {
-            let origin = desk.scene.kickPixel(k.kicker)
-            func edge(_ offset: Double) -> CGPoint {
-                let v = Point(k.axis,-offset).unit
-                return desk.scene.kickPixel(k.kicker+v*k.guideLength)
-            }
-            let halfWidth = k.punt ? k.limit:31
+            let guide = Guide(k,desk)
+            lastGuide = guide.area(scale)
+            let origin = guide.origin
             c.beginPath(); c.move(to:origin)
-            if k.punt {
-                c.addLine(to:edge(-halfWidth)); c.addLine(to:edge(halfWidth))
-            } else {
-                c.addLine(to:desk.scene.kickPixel(Point(2500,270)))
-                c.addLine(to:desk.scene.kickPixel(Point(2500,208)))
-            }
+            c.addLine(to:guide.left); c.addLine(to:guide.right)
             c.closePath()
             c.setFillColor(rgba(0xdaebff).withAlphaComponent(k.punt ? 0.21:0.075).cgColor)
             c.setStrokeColor(UIColor.white.withAlphaComponent(k.punt ? 0.45:0).cgColor)
             c.fillPath()
             if k.punt {
                 c.setLineWidth(scale)
-                for direction in [-halfWidth,halfWidth] {
-                    c.move(to:origin); c.addLine(to:edge(direction)); c.strokePath()
+                for edge in [guide.left,guide.right] {
+                    c.move(to:origin); c.addLine(to:edge); c.strokePath()
                 }
             }
-            let end = edge(k.targetOffset), theta = atan2(end.y-origin.y,end.x-origin.x)
+            let end = guide.end, theta = atan2(end.y-origin.y,end.x-origin.x)
             c.setStrokeColor(UIColor.white.withAlphaComponent(0.88).cgColor)
             c.setLineWidth(scale*1.4); c.move(to:origin); c.addLine(to:end); c.strokePath()
             c.saveGState()
