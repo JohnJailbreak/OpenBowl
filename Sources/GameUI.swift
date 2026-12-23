@@ -395,7 +395,7 @@ struct PracticeBuild {
 
     // Group drills by the release that introduced them.
     static let releases = [
-        PracticeBuild(number:"98.1",version:"0.27.0",drills:[
+        PracticeBuild(number:"99.1",version:"0.27.0",drills:[
             .pat,.punt,.returnPunt,.puntSwitch,.puntTackle,.offenseScoop,.defenseScoop,.lowPick,.highPick
         ]),
         PracticeBuild(number:"78.1",version:"0.19.0",drills:[]),

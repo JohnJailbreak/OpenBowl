@@ -61,7 +61,7 @@ The app includes 427 home fields across FBS, FCS and Division II, plus neutral v
 
 ### Practice a single play
 
-In **Extras**, hold **Export Debug Log** for just over half a second, then choose **Build 98.1** for nine kick and turnover drills. **Build 75.1** keeps all 13 original drills. Builds with no new drills are gray. A short tap still opens the log. **Retry** restarts the same setup and **Drills** takes you back to the list. From there, the back arrow returns to build selection, then to Extras. Practice leaves your saves and exhibition teams alone.
+In **Extras**, hold **Export Debug Log** for just over half a second, then choose **Build 99.1** for nine kick and turnover drills. **Build 75.1** keeps all 13 original drills. Builds with no new drills are gray. A short tap still opens the log. **Retry** restarts the same setup and **Drills** takes you back to the list. From there, the back arrow returns to build selection, then to Extras. Practice leaves your saves and exhibition teams alone.
 
 | Choose | What to try |
 | --- | --- |

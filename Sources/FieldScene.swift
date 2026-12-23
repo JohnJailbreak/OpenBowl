@@ -1652,7 +1652,15 @@ final class FieldScene: SKScene, ObservableObject {
     }
     func checkCoverageRing(_ k: SpecialTeams) {
         let slot = k.selectedSlot!
-        precondition(!rings[0].isHidden && rings[0].position == k.unit[slot].cg)
+        // Compare both SpriteKit nodes in the same coordinate precision.
+        // World coordinates are Double and SpriteKit can round a fractional
+        // position when storing it. Still require exact node-to-node alignment.
+        let ring = rings[0], player = players[slot]
+        let error = (Point(ring.position)-k.unit[slot]).length
+        precondition(!ring.isHidden && !player.isHidden && ring.position == player.position && error < 0.001,
+                     "Punt slot \(slot) ring \(ring.position) player \(player.position) world \(k.unit[slot]) gap \(error)")
+        let message = "Punt coverage ring aligned slot \(slot) world gap \(error)\n"
+        FileHandle.standardError.write(Data(message.utf8))
     }
     func checkPuntContact(_ k: SpecialTeams, age: Int) {
         precondition(k.outcome == .tackled && football.isHidden && ballShadow.isHidden)
