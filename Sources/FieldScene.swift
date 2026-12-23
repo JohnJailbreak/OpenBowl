@@ -369,8 +369,10 @@ final class FieldScene: SKScene, ObservableObject {
         turf.addChild(routes)
         // QB, four targets, four coverage players, five blockers and five rushers.
         for _ in 0..<22 {
-            let shadow = SKSpriteNode(color: .black.withAlphaComponent(0.30), size: CGSize(width: 20, height: 5))
-            shadow.zPosition = 3
+            // Match the shadow restored after a fall, including when the
+            // transition happened entirely outside the camera.
+            let shadow = SKSpriteNode(color:.black,size:CGSize(width:20,height:5))
+            shadow.alpha = 0.3; shadow.zPosition = 3
             turf.addChild(shadow)
             shadows.append(shadow)
             let node = SKSpriteNode()
@@ -593,15 +595,19 @@ final class FieldScene: SKScene, ObservableObject {
         positionCamera()
     }
     private func positionCamera() {
-        turf.xScale = (leftward ? -1:1)/zoom
-        turf.yScale = 1/zoom
-        turf.position = (cameraOrigin * (-1 / zoom)).cg
-        if leftward { turf.position.x = size.width + cameraOrigin.x/zoom }
-        turf.position.x += crowdOffset.x
-        turf.position.y -= crowdOffset.y
+        let scale = 1/zoom, x = leftward ? -scale:scale
+        if turf.xScale != x { turf.xScale = x }
+        if turf.yScale != scale { turf.yScale = scale }
+        var position = (cameraOrigin * (-1 / zoom)).cg
+        if leftward { position.x = size.width + cameraOrigin.x/zoom }
+        position.x += crowdOffset.x
+        position.y -= crowdOffset.y
+        if turf.position != position { turf.position = position }
         // Printed numbers and wordmarks stay readable when the drive flips.
-        grassNode.xScale = leftward ? -2:2
-        grassNode.position.x = leftward ? 2600:0
+        let facing: CGFloat = leftward ? -2:2
+        let origin: CGFloat = leftward ? 2600:0
+        if grassNode.xScale != facing { grassNode.xScale = facing }
+        if grassNode.position.x != origin { grassNode.position.x = origin }
     }
     private func input(_ touch: UITouch) -> Point {
         let v = touch.location(in:self)
@@ -1144,7 +1150,7 @@ final class FieldScene: SKScene, ObservableObject {
         ballShadow.isHidden = !showBall
         if showBall, let f = visibleBall {
             setPose(football, art.pose(art.ballKey, frame: f.tick / 3))
-            let height = pickingUp ? f.height*max(0,1-Double(settle)/8):f.height
+            let height = spilled && dead ? f.height*max(0,1-Double(settle)/8):f.height
             football.position = (f.ground + Point(0, max(0, height))).cg
             ballShadow.position = f.ground.cg
             football.zRotation = CGFloat(atan2(f.heading.y * f.speed + f.vertical, f.heading.x * f.speed))
@@ -1464,7 +1470,7 @@ final class FieldScene: SKScene, ObservableObject {
         }
         showFall(21,k.returner,age:age,ball:true,facing:facing,away:true)
     }
-    func specialFrame(_ k: SpecialTeams, updatingPower: Bool = false) {
+    func specialFrame(_ k: SpecialTeams, liveFrame: Bool = false) {
         let flight = k.phase == .flight || k.phase == .returning || k.phase == .done
         let frame = k.liveTicks*8/60
         let snapped = (k.phase == .snap || k.phase == .direction) && k.puntNotice == nil && !k.holdingPower
@@ -1475,23 +1481,32 @@ final class FieldScene: SKScene, ObservableObject {
         followKick(flight ? (k.phase == .flight ? center+(tracking-center)*fraction:tracking):center)
         // The initial draw positions the entire unit. During the power
         // sweep the players stay still but the ball and camera keep moving.
-        if updatingPower && k.phase == .power {
+        if liveFrame && k.phase == .power {
             setPose(football,art.pose(art.ballKey,frame:k.ticks/4))
             return
         }
         // stage() cleared all previous highlights. Only ring zero follows
         // a kick. Stars and outlines are already gone during a return.
         rings[0].isHidden = true
-        if !updatingPower || !flight || k.phase == .done || k.flightAge == 0 {
+        if !liveFrame || !flight || k.phase == .done || k.flightAge == 0 {
             for n in stars where !n.isHidden { n.isHidden = true }
             for n in outlines where !n.isHidden { n.isHidden = true }
         }
         let done = k.phase == .done
         let carrying = k.phase == .returning
         let tackled = k.outcome == .tackled
+        // Continue simulating all 22 players. Skip sprite work beyond the
+        // camera plus a full 32-pixel dive frame, including stadium shake.
+        let clip = liveFrame && k.punt && flight && !done
+        let margin = 64 + abs(Double(crowdOffset.x))*zoom
+        let near = cameraOrigin.x-margin, far = cameraOrigin.x+Double(size.width)*zoom+margin
         for i in k.unit.indices {
             if tackled && (i == 21 || i == k.tackler) { continue }
             let pos = k.unit[i], away = i >= 11
+            if clip && (pos.x < near || pos.x > far) {
+                if !players[i].isHidden { players[i].isHidden = true; shadows[i].isHidden = true }
+                continue
+            }
             let dir = abs(k.speed[i].x) > 0.1 ? (k.speed[i].x < 0 ? -1.0:1.0):(away ? -1.0:1.0)
             if k.down[i] > 0 {
                 showFall(i,pos,age:52-k.down[i],ball:false,facing:dir,away:away)
@@ -1556,10 +1571,13 @@ final class FieldScene: SKScene, ObservableObject {
         let x, y, z, rotation, alpha: CGFloat
         let color: UIColor
     }
-    private func visibleSprites() -> [SpriteSample] {
+    private func visibleSprites(inView: Bool = false) -> [SpriteSample] {
         var result = [SpriteSample]()
+        let margin = 40 + abs(Double(crowdOffset.x))*zoom
+        let near = cameraOrigin.x-margin, far = cameraOrigin.x+Double(size.width)*zoom+margin
         for list in [players,shadows,rings,stars,outlines,dots,dotShadows,stripes,[football,ballShadow,marker,star]] {
             for n in list where !n.isHidden {
+                if inView && (n.position.x < near || n.position.x > far) { continue }
                 result.append(SpriteSample(node:ObjectIdentifier(n),texture:n.texture.map(ObjectIdentifier.init),
                     position:n.position,anchor:n.anchorPoint,size:n.size,x:n.xScale,y:n.yScale,
                     z:n.zPosition,rotation:n.zRotation,alpha:n.alpha,color:n.color))
@@ -1592,11 +1610,40 @@ final class FieldScene: SKScene, ObservableObject {
         var k = original
         for _ in 0..<60 {
             k.tick()
-            specialFrame(k,updatingPower:true)
+            specialFrame(k,liveFrame:true)
             let fast = visibleSprites()
             specialFrame(k)
             precondition(fast == visibleSprites(),"Power sweep changed the field")
         }
+    }
+    func checkPuntFrames(_ original: SpecialTeams) {
+        let saved = leftward
+        defer { leftward = saved; specialFrame(original) }
+        var samples = [SpecialTeams](), k = original
+        while k.canSwitch && samples.count < 300 {
+            samples.append(k)
+            k.tick()
+        }
+        precondition(k.tackler != nil && samples.contains { $0.phase == .returning })
+        var full = 0.0, clipped = 0.0
+        for left in [false,true] {
+            leftward = left
+            let expected = samples.map { state -> [SpriteSample] in
+                specialFrame(state)
+                return visibleSprites(inView:true)
+            }
+            for (index,state) in samples.enumerated() {
+                specialFrame(state,liveFrame:true)
+                precondition(visibleSprites(inView:true) == expected[index],"Punt sprites changed at \(state.ticks), left \(left)")
+            }
+            let start = CACurrentMediaTime()
+            for state in samples { specialFrame(state) }
+            let middle = CACurrentMediaTime()
+            for state in samples { specialFrame(state,liveFrame:true) }
+            full += middle-start; clipped += CACurrentMediaTime()-middle
+        }
+        let summary = "Punt sprites matched \(samples.count*2) frames, simulator ms full \(full*1000) clipped \(clipped*1000)\n"
+        FileHandle.standardError.write(Data(summary.utf8))
     }
     private func checkSprite(_ index: Int, _ name: String, _ frame: Int, away: Bool) {
         let texture = art.pose(name,frame:frame,away:away != mirroredKits).texture

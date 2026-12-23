@@ -2063,8 +2063,8 @@ struct PassingDrill {
         carrier = -1; phase = .running; qb = Runner(spot)
         tackler = 2; coverage[2] = Runner(spot+Point(12,-5),facing:-1)
         if defense { coverage[3] = Runner(spot+Point(76,56),facing:-1) }
-        else { receivers[4] = Runner(spot+Point(8,78)) }
-        spillBall(sign:1)
+        else { receivers[4] = Runner(spot+Point(8,-78)) }
+        spillBall(sign:defense ? 1:-1)
     }
     mutating func practiceMiss() {
         // A short, wide throw landing behind the receivers.

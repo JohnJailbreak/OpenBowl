@@ -395,7 +395,7 @@ struct PracticeBuild {
 
     // Group drills by the release that introduced them.
     static let releases = [
-        PracticeBuild(number:"97.1",version:"0.27.0",drills:[
+        PracticeBuild(number:"98.1",version:"0.27.0",drills:[
             .pat,.punt,.returnPunt,.puntSwitch,.puntTackle,.offenseScoop,.defenseScoop,.lowPick,.highPick
         ]),
         PracticeBuild(number:"78.1",version:"0.19.0",drills:[]),
@@ -1723,7 +1723,7 @@ extension Desk {
             }
             if k.phase == .done { break }
         }
-        kickState = k; scene.specialFrame(k,updatingPower:true)
+        kickState = k; scene.specialFrame(k,liveFrame:true)
         layer.refresh(k)
         if !match.tryPlay && !match.ot && k.liveTicks > 0 {
             let seconds = max(0,match.clock-(k.punt ? k.liveTicks/60:min(4,k.liveTicks/60)))
@@ -1746,7 +1746,10 @@ extension Desk {
         Audio.shared.college.finishKick(k,match:match,teams:teams)
         if !k.punt { Audio.shared.cue(k.outcome == .good ? "audience_fg":"audience_dis",0.55) }
         let side = match.side, quarter = match.quarter
-        if k.outcome != .tackled || fieldTest != nil { resultStrip(k.resultText) }
+        if k.outcome != .tackled || fieldTest != nil {
+            let message = resultStrip(k.resultText)
+            if k.outcome == .tackled && k.returner.y < 205 { message.frame.origin.y = 58 }
+        }
         if let test = fieldTest {
             continueArea { self.runFieldTest(test) }
             return
@@ -1830,8 +1833,10 @@ extension Desk {
             if play.pickTouchback { resultStrip("INTERCEPTION!",color:0xff0000,detail:"TOUCHBACK",flash:true) }
             else if play.ticks-play.caughtAt < 36 { showInterception(play) }
         case .touchback: resultStrip("TOUCHBACK")
-        case .fumble: resultStrip("FUMBLE!",color:0xff0000,flash:true)
-        case .recovered: resultStrip("RECOVERED")
+        case .fumble, .recovered:
+            let lost = play.result == .fumble
+            let message = resultStrip(lost ? "FUMBLE!":"RECOVERED",color:lost ? 0xff0000:white,flash:lost)
+            if play.ballSpot.y < 205 { message.frame.origin.y = 58 }
         default: break // A tackle leaves the field and the get-up animation unobscured.
         }
     }
@@ -2841,6 +2846,8 @@ extension Desk {
                 capture(index == 0 ? "150-standing-pick":"151-jump-pick") { event(index+1) }
             } else {
                 let defense = test == .defenseScoop
+                let band = self.board.viewWithTag(804)!
+                precondition(band.frame.origin.y == (defense ? 182.5:58))
                 func pickup(_ step: Int) {
                     let ages = [7,14,26,38]
                     guard step < ages.count else { event(index+1); return }
@@ -2891,6 +2898,7 @@ extension Desk {
                 self.scene.update(1)
                 self.scene.kickFrame = nil
                 self.scene.checkCoverageRing(self.kickState!)
+                self.scene.checkPuntFrames(self.kickState!)
                 capture("148-switched") { tackle() }
             }
         }
