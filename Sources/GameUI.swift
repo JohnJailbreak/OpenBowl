@@ -395,7 +395,7 @@ struct PracticeBuild {
 
     // Group drills by the release that introduced them.
     static let releases = [
-        PracticeBuild(number:"99.1",version:"0.27.0",drills:[
+        PracticeBuild(number:"100.1",version:"0.27.0",drills:[
             .pat,.punt,.returnPunt,.puntSwitch,.puntTackle,.offenseScoop,.defenseScoop,.lowPick,.highPick
         ]),
         PracticeBuild(number:"78.1",version:"0.19.0",drills:[]),
@@ -483,7 +483,8 @@ extension Desk {
         let meter = test == .fieldGoal || test == .pat || test == .punt
         let hint = panel(box(86,meter ? 222:34,308,18),0,0.76)
         hint.isUserInteractionEnabled = false
-        text(test.hint,box(4,1,300,16),8,white,hint)
+        let label = text(test.hint,box(4,1,300,16),8,white,hint)
+        if test == .punt || test == .puntSwitch { kickView?.coverageHint = label }
     }
     func runFieldTest(_ test: FieldTest) {
         guard practiceSession?.build.drills.contains(test) == true else { return }
@@ -1362,7 +1363,10 @@ extension Desk {
         }
     }
     func switchControl(punt: Bool = false) {
-        let button = key("SWITCH",box(defensiveInset,186,84,30)) {}
+        // Leave the near gunner's lane clear. The original defensive
+        // control stays in its usual position on scrimmage plays.
+        let y = punt ? 135+scene.size.height/2-46:186
+        let button = key("SWITCH",box(defensiveInset,y,84,30)) {}
         // A second finger can switch while the first is still steering.
         button.addAction(UIAction { [weak self] _ in
             guard let self else { return }
@@ -1664,7 +1668,7 @@ extension Desk {
         Audio.shared.college.setKick(state,match:match,kicker:team.starters[punter ? 23:22])
         kickState = state
         GameDiagnostics.shared.event("KICK","start punt=\(punt) cpu=\(cpu) left=\(leftward) wind=\(state.wind.speed),\(state.wind.direction) \(match.diagnosticState)")
-        if !cpu && !punt { windPanel(kicking:true) }
+        if !cpu && !state.canSwitch { windPanel(kicking:true) }
         if !cpu && fieldTest == nil {
             let pat = match.stage == .conversion
             let back = pitchButton("",box(leftward ? 8:376,68,96,32)) {
@@ -1707,6 +1711,7 @@ extension Desk {
         }
         // Give this synchronous update sole ownership of the lineup buffers.
         // Publish the new state before any display or result callbacks.
+        let inFlight = k.phase == .flight || k.phase == .returning
         kickState = nil
         for _ in 0..<frames {
             let old = k.phase
@@ -1716,10 +1721,10 @@ extension Desk {
                     "ball=\(k.ball.debugPair) pressure=\(k.crowdStrength) result=\(k.outcome.map { String(describing:$0) } ?? "-")")
             }
             if old == .snap && k.phase == .flight {
-                Audio.shared.college.kickContact(k.punt,down:match.downs)
+                Audio.shared.college.kickContact(k,down:match.downs)
             }
             if old == .flight && k.phase == .returning {
-                Audio.shared.college.puntReturn(spot:Int(((2300-k.landing.x)/20).rounded()))
+                Audio.shared.college.puntReturn(spot:k.returnYard)
             }
             if k.phase == .done { break }
         }
@@ -1729,10 +1734,14 @@ extension Desk {
             let seconds = max(0,match.clock-(k.punt ? k.liveTicks/60:min(4,k.liveTicks/60)))
             showClock(seconds)
         }
-        if k.canSwitch {
-            if snapBar == nil { switchControl(punt:true) }
-        } else if k.phase == .flight || k.phase == .done {
+        if (!inFlight && k.phase == .flight) || k.phase == .done {
             snapBar?.removeFromSuperview(); snapBar = nil
+            if k.canSwitch { switchControl(punt:true) }
+        }
+        if k.canSwitch, let hint = layer.coverageHint {
+            hint.superview?.frame.origin.y = 34
+            hint.text = "TAP SWITCH  ·  DRAG TO PURSUE"
+            layer.coverageHint = nil
         }
         if k.phase != .power { phaseButton?.removeFromSuperview(); phaseButton = nil }
         guard k.phase == .done else { return }
@@ -2573,7 +2582,11 @@ extension Desk {
                         self.scene.switchPlayer()
                         self.pausePage(); self.boxScore(false)
                         self.match.side = 0; self.defensive = false
-                        self.match.series(28); self.match.broadcast = .espn; self.kick(true)
+                        self.match.series(28); self.match.broadcast = .espn
+                        self.match.wind = Wind(speed:1,direction:2); self.kick(true)
+                        let wind = self.snapBar!
+                        precondition(wind.bounds.size == CGSize(width:48,height:64))
+                        precondition(self.kickState?.wind.speed == 0 && self.phaseButton != nil)
                         DispatchQueue.main.asyncAfter(deadline:.now()+0.5) {
                             grab("12-punt")
                             self.kickView!.checkRedraws()
@@ -2588,11 +2601,12 @@ extension Desk {
                             DispatchQueue.main.asyncAfter(deadline:.now()+0.4) {
                                 grab("39-punt-aim")
                                 self.kickState?.tap()
-                                for _ in 0..<109 { self.kickState!.tick() }
-                                self.scene.specialFrame(self.kickState!)
-                                self.kickView?.setNeedsDisplay()
+                                self.kickClock = KickFrameClock()
+                                for tick in 0..<109 { self.stepKick(at:10+Double(tick)/60) }
                                 self.scene.validateSprites()
                                 precondition(self.kickState?.phase == .flight)
+                                precondition(wind.superview == nil && self.phaseButton == nil)
+                                precondition(self.snapBar?.accessibilityLabel == "SWITCH")
                                 DispatchQueue.main.asyncAfter(deadline:.now()+0.4) {
                                     grab("40-punt-flight")
                                     self.match.series(87); self.match.wind = Wind(speed:1,direction:2); self.kick(false)
@@ -2709,7 +2723,7 @@ extension Desk {
                     precondition(punt.phase == .returning && punt.carrier.velocity.y > 0)
                     self.match.side = 1; self.match.series(20); self.match.downs = 4
                     self.stagePage(punt.line)
-                    self.scene.specialFrame(punt)
+                    self.scene.checkPuntFrames(punt)
                     DispatchQueue.main.asyncAfter(deadline:.now()+0.35) {
                         grab("76-punt-cut")
                         self.kick(true,cpu:true)
@@ -2890,14 +2904,24 @@ extension Desk {
         }
         func coverage() {
             self.runFieldTest(.puntSwitch)
-            self.scene.checkCoverageRing(self.kickState!)
+            let button = self.snapBar as! UIButton
+            func checkSelection() {
+                let kick = self.kickState!
+                self.scene.checkCoverageRing(kick)
+                let p = self.scene.kickPixel(kick.unit[kick.selectedSlot!])
+                let r = self.view.bounds.height*24.4/540
+                let ring = CGRect(x:p.x-r,y:p.y-r,width:2*r,height:2*r)
+                let control = self.view.convert(button.bounds,from:button)
+                precondition(self.view.bounds.contains(ring) && !control.intersects(ring))
+                precondition(self.view.bounds.contains(self.scene.kickPixel(kick.returner)))
+            }
+            checkSelection()
             capture("147-coverage") {
-                let button = self.snapBar as! UIButton
                 button.sendActions(for:.touchDown)
                 self.kickClock = KickFrameClock()
                 self.scene.update(1)
                 self.scene.kickFrame = nil
-                self.scene.checkCoverageRing(self.kickState!)
+                checkSelection()
                 self.scene.checkPuntFrames(self.kickState!)
                 capture("148-switched") { tackle() }
             }
@@ -2919,6 +2943,7 @@ extension Desk {
 
 final class KickLayer: UIView {
     weak var host: Desk?
+    weak var coverageHint: UILabel?
     var waitingForSwitch = false
     private var origin: CGPoint?
     private var anchor = Point.zero, previous = Point.zero

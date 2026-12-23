@@ -1411,6 +1411,7 @@ final class FieldScene: SKScene, ObservableObject {
         turf.childNode(withName:"timeout")?.removeFromParent()
         updateSidelines(celebrating:false)
         special = true; screen = .menu; mirroredKits = side == 1
+        puntPoses = Array(repeating:nil,count:22)
         replaying = false; mainTouch = nil; modeTouch = nil; steerOrigin = nil
         for list in [players,shadows,dots,dotShadows,rings,outlines,stars,stripes] {
             for node in list { node.isHidden = true }
@@ -1470,13 +1471,40 @@ final class FieldScene: SKScene, ObservableObject {
         }
         showFall(21,k.returner,age:age,ball:true,facing:facing,away:true)
     }
+    // The players move at 60 Hz but most animation frames last 7–8 ticks.
+    // Keep one pose per slot for this kick. A frame change, turn, fall or
+    // re-entry from outside the camera always takes the full sprite path.
+    private struct PuntPose {
+        let key: String
+        let frame: Int
+        let facing: Double
+        var position: Point
+    }
+    private var puntPoses = [PuntPose?](repeating:nil,count:22)
+    private func showKickMotion(_ i: Int,_ p: Point,_ key: String,frame: Int,facing: Double,reuse: Bool) {
+        if reuse {
+            if let previous = puntPoses[i], previous.frame == frame,
+               previous.facing == facing, previous.key == key {
+                if previous.position == p { return }
+                players[i].position = p.cg
+                shadows[i].position = p.cg
+                if previous.position.y != p.y { players[i].zPosition = 10-CGFloat(p.y/100) }
+                puntPoses[i]?.position = p
+                return
+            }
+            puntPoses[i] = PuntPose(key:key,frame:frame,facing:facing,position:p)
+        } else {
+            puntPoses[i] = nil
+        }
+        showPlayer(i,p,key,frame:frame,facing:facing,away:i >= 11)
+    }
     func specialFrame(_ k: SpecialTeams, liveFrame: Bool = false) {
         let flight = k.phase == .flight || k.phase == .returning || k.phase == .done
         let frame = k.liveTicks*8/60
         let snapped = (k.phase == .snap || k.phase == .direction) && k.puntNotice == nil && !k.holdingPower
         let active = snapped || flight
         let center = k.punt ? k.line-50 : max(k.line,2520-Double(size.width))
-        let tracking = k.punt ? k.ball.x+80:max(center,k.ball.x)
+        let tracking = k.punt ? k.puntCameraX(halfWidth:270*Double(size.width/size.height)):max(center,k.ball.x)
         let fraction = min(1,Double(k.flightAge)/56)
         followKick(flight ? (k.phase == .flight ? center+(tracking-center)*fraction:tracking):center)
         // The initial draw positions the entire unit. During the power
@@ -1487,7 +1515,6 @@ final class FieldScene: SKScene, ObservableObject {
         }
         // stage() cleared all previous highlights. Only ring zero follows
         // a kick. Stars and outlines are already gone during a return.
-        rings[0].isHidden = true
         if !liveFrame || !flight || k.phase == .done || k.flightAge == 0 {
             for n in stars where !n.isHidden { n.isHidden = true }
             for n in outlines where !n.isHidden { n.isHidden = true }
@@ -1504,16 +1531,21 @@ final class FieldScene: SKScene, ObservableObject {
             if tackled && (i == 21 || i == k.tackler) { continue }
             let pos = k.unit[i], away = i >= 11
             if clip && (pos.x < near || pos.x > far) {
-                if !players[i].isHidden { players[i].isHidden = true; shadows[i].isHidden = true }
+                if !players[i].isHidden {
+                    players[i].isHidden = true; shadows[i].isHidden = true
+                    puntPoses[i] = nil
+                }
                 continue
             }
             let dir = abs(k.speed[i].x) > 0.1 ? (k.speed[i].x < 0 ? -1.0:1.0):(away ? -1.0:1.0)
             if k.down[i] > 0 {
+                puntPoses[i] = nil
                 showFall(i,pos,age:52-k.down[i],ball:false,facing:dir,away:away)
             } else if k.partner[i] >= 0 {
                 let facing = k.unit[k.partner[i]].x < pos.x ? -1.0:1.0
-                showPlayer(i,pos,"wrestle",frame:frame+i,facing:facing,away:away)
+                showKickMotion(i,pos,"wrestle",frame:frame+i,facing:facing,reuse:clip)
             } else if i == 0 && (!k.punt || !flight || k.flightAge < 24) {
+                puntPoses[i] = nil
                 if k.reaching {
                     showPlayer(0,pos,"jump",frame:min(2,(k.age-9)/8))
                     players[0].position.y += CGFloat(k.reachHeight)
@@ -1526,21 +1558,21 @@ final class FieldScene: SKScene, ObservableObject {
                 let pose = k.dive > 0 ? (alternateBall ? "dive_ball2":"dive_ball"):k.stutter > 0 ? "jockey":"run_ball"
                 let f = k.dive > 0 ? (SkillMove.diveTicks-k.dive)*8/60 :
                     k.stutter > 0 ? (SkillMove.stutterTicks-k.stutter)*8/60:k.cpu ? k.carrier.runFrame:frame
-                showPlayer(21,k.returner,pose,frame:f,facing:k.cpu ? k.carrier.facing:-1,away:true)
+                showKickMotion(21,k.returner,pose,frame:f,facing:k.cpu ? k.carrier.facing:-1,reuse:clip)
             } else {
                 let running = active && !done && k.speed[i].length > 0.06 && (k.punt || k.flightAge < 22)
                 let pose = k.diving.contains(i) ? "dive":running ? "run":"stand"
-                showPlayer(i,pos,pose,frame:pose == "dive" ? 2:frame+i,facing:dir,away:away)
+                showKickMotion(i,pos,pose,frame:pose == "dive" ? 2:frame+i,facing:dir,reuse:clip)
             }
         }
         if tackled { showPuntContact(k,age:0) }
         if !flight && (!k.punt || !k.cpu) { ring(0,k.unit[0],highlightWhite,32,0.47) }
-        if k.punt && flight && !done {
-            if k.cpu {
-                if carrying { ring(0,k.returner,highlightRed,48.8,0.65) }
-                else { ring(0,k.returner,highlightBlue,36,1) }
-            } else if let slot = k.selectedSlot { ring(0,k.unit[slot],highlightRed,48.8,0.65) }
-        }
+        else if k.punt && flight && !done && k.cpu {
+            if carrying { ring(0,k.returner,highlightRed,48.8,0.65) }
+            else { ring(0,k.returner,highlightBlue,36,1) }
+        } else if k.canSwitch, let slot = k.selectedSlot {
+            ring(0,k.unit[slot],highlightRed,48.8,0.65)
+        } else { rings[0].isHidden = true }
         if !flight && !snapped {
             for i in players.indices where !players[i].isHidden && (k.punt || i != 1) {
                 let p = players[i]
@@ -1620,12 +1652,21 @@ final class FieldScene: SKScene, ObservableObject {
         let saved = leftward
         defer { leftward = saved; specialFrame(original) }
         var samples = [SpecialTeams](), k = original
-        while k.canSwitch && samples.count < 300 {
+        while (k.canSwitch || k.phase == .returning) && samples.count < 300 {
             samples.append(k)
             k.tick()
         }
-        precondition(k.tackler != nil && samples.contains { $0.phase == .returning })
-        var full = 0.0, clipped = 0.0
+        precondition((original.cpu || k.tackler != nil) && samples.contains { $0.phase == .returning })
+        var full = [Double](), optimized = [Double]()
+        func measure(_ live: Bool) -> Double {
+            let start = CACurrentMediaTime()
+            for state in samples { specialFrame(state,liveFrame:live) }
+            return (CACurrentMediaTime()-start)*1000
+        }
+        func median(_ values: [Double]) -> Double {
+            let sorted = values.sorted(), mid = sorted.count/2
+            return (sorted[mid-1]+sorted[mid])/2
+        }
         for left in [false,true] {
             leftward = left
             let expected = samples.map { state -> [SpriteSample] in
@@ -1636,13 +1677,15 @@ final class FieldScene: SKScene, ObservableObject {
                 specialFrame(state,liveFrame:true)
                 precondition(visibleSprites(inView:true) == expected[index],"Punt sprites changed at \(state.ticks), left \(left)")
             }
-            let start = CACurrentMediaTime()
-            for state in samples { specialFrame(state) }
-            let middle = CACurrentMediaTime()
-            for state in samples { specialFrame(state,liveFrame:true) }
-            full += middle-start; clipped += CACurrentMediaTime()-middle
+            // Alternate order and sample both directions so a single
+            // scheduling delay cannot dominate either measurement.
+            for run in 0..<4 {
+                if run%2 == 0 { full.append(measure(false)); optimized.append(measure(true)) }
+                else { optimized.append(measure(true)); full.append(measure(false)) }
+            }
         }
-        let summary = "Punt sprites matched \(samples.count*2) frames, simulator ms full \(full*1000) clipped \(clipped*1000)\n"
+        let summary = "Punt sprites matched \(samples.count*2) frames, receiving \(original.cpu), " +
+            "simulator median ms per \(samples.count) frames over \(full.count) runs full \(median(full)) optimized \(median(optimized))\n"
         FileHandle.standardError.write(Data(summary.utf8))
     }
     private func checkSprite(_ index: Int, _ name: String, _ frame: Int, away: Bool) {

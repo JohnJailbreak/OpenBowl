@@ -72,24 +72,48 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         guard let url = root?.appendingPathComponent(id+".m4a") else { return nil }
         return try? AVAudioPlayer(contentsOf:url)
     }
-    // Reuse only short effects. A clip used on a different channel must
-    // still be able to overlap. Music, speech and loops keep their players.
+    // Reuse only short effects. Prepared speech is handed to the announcer
+    // once, so it cannot be rewound while it is still playing.
     private func player(_ id: String, channel: String?) -> AVAudioPlayer? {
-        guard let channel else { return player(id) }
+        guard let channel else {
+            if let ready = pool.sounds.object(forKey:id as NSString) {
+                pool.sounds.removeObject(forKey:id as NSString)
+                return ready
+            }
+            return player(id)
+        }
         let key = (channel+"|"+id) as NSString
         if let sound = pool.sounds.object(forKey:key) { return sound }
         guard let sound = player(id) else { return nil }
         pool.sounds.setObject(sound,forKey:key)
         return sound
     }
-    // Open the current weather's footsteps during setup. Don't draw from
-    // the shuffle bags or start an audio session on the worker. A new pool
-    // invalidates pending work on mute, exit or a league change.
     private func warmSteps() {
-        guard audible, let root else { return }
+        guard audible else { return }
         let cue = pro && weather != 0 ? "steps."+String(weather):"steps"
         let ids = catalog.groups[cue] ?? catalog.groups["steps"] ?? []
         let clips = ids.compactMap { id in catalog.samples[id].map { ("steps|"+id,$0) } }
+        warm(clips)
+    }
+    // The landing spot is known for the whole flight. Open just the next
+    // hands sound and announcer clip before the return starts. Neither is
+    // consumed until the catch, when priority and cooldowns still apply.
+    private func puntClips(at yard: Int) -> [(String,Sample)] {
+        var call = "call.puntReturn"
+        if pro, let key = Self.locationKey("puntField",yard:yard), available("spot."+key) {
+            call = "spot."+key
+        }
+        return ["hands",call].compactMap { group in
+            fillBag(group)
+            guard let id = remaining[group]?.last, let sample = catalog.samples[id] else { return nil }
+            let key = group == "hands" ? "hands|"+id:id
+            return pool.sounds.object(forKey:key as NSString) == nil ? (key,sample):nil
+        }
+    }
+    // Never draw from a shuffle bag or start playback on the worker. A new
+    // pool invalidates pending work on mute, exit or a league change.
+    private func warm(_ clips: [(String,Sample)]) {
+        guard !clips.isEmpty, let root else { return }
         Self.warmup.async { [weak pool] in
             var banks = [String:Data]()
             for (key,sample) in clips {
@@ -104,16 +128,17 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
         }
     }
     // Exhaust every variation before repeating, including across menu visits.
-    private func next(_ key: String, cooldown: Double = 0, channel: String? = nil) -> AVAudioPlayer? {
-        guard let choices = catalog.groups[key] else { return nil }
-        if remaining[key]?.isEmpty != false {
-            var queue = choices.shuffled()
-            if queue.count > 1 && queue.last == last[key] {
-                let end = queue.count-1
-                queue.swapAt(0,end)
-            }
-            remaining[key] = queue
+    private func fillBag(_ key: String) {
+        guard remaining[key]?.isEmpty != false, let choices = catalog.groups[key] else { return }
+        var queue = choices.shuffled()
+        if queue.count > 1 && queue.last == last[key] {
+            let end = queue.count-1
+            queue.swapAt(0,end)
         }
+        remaining[key] = queue
+    }
+    private func next(_ key: String, cooldown: Double = 0, channel: String? = nil) -> AVAudioPlayer? {
+        fillBag(key)
         let now = ProcessInfo.processInfo.systemUptime
         while let id = remaining[key]?.popLast() {
             if cooldown > 0 && now-(recent[id] ?? -100) < cooldown { continue }
@@ -965,11 +990,16 @@ final class CollegeAudio: NSObject, AVAudioPlayerDelegate {
             effect(kick.power >= 55 ? "meter.full":"meter.lock",0.22)
         } else if kick.phase == .direction { effect("meter.lock",0.22) }
     }
-    func kickContact(_ punt: Bool,down: Int) {
+    func kickContact(_ kick: SpecialTeams,down: Int) {
         guard live else { return }
         generation += 1; clearSpeech(); band?.stop()
         effect("kick",0.6)
-        if punt { call(down == 4 ? "puntFourth":"punt") }
+        if kick.punt {
+            call(down == 4 ? "puntFourth":"punt")
+            if kick.landing.x < 2300 && abs(kick.landing.y-240) <= 168 {
+                warm(puntClips(at:kick.returnYard))
+            }
+        }
     }
     func puntReturn(spot: Int? = nil) {
         guard live else { return }
@@ -2171,6 +2201,28 @@ extension CollegeAudio {
         precondition(previous != last[group] && effects["steps"] != nil)
         // Warming and reuse must not consume a voice clip or a cooldown.
         precondition(voice == nil && recent.keys.allSatisfy { !used.contains($0) })
+        checkPuntClips()
+    }
+    private func checkPuntClips() {
+        let call = pro ? "spot.puntField.own.25":"call.puntReturn"
+        let played = last, cooldowns = recent
+        let clips = puntClips(at:25)
+        let bag = remaining
+        let hands = bag["hands"]!.last!, spoken = bag[call]!.last!
+        precondition(clips.map { $0.0 } == ["hands|"+hands,spoken])
+        precondition(bag[call]?.count == catalog.groups[call]?.count)
+        // Deliver the prepared players deterministically. A real cache
+        // miss always falls back to loading the requested ID on demand.
+        let effect = player(hands)!, phrase = player(spoken)!
+        pool.sounds.setObject(effect,forKey:clips[0].0 as NSString)
+        pool.sounds.setObject(phrase,forKey:clips[1].0 as NSString)
+        precondition(puntClips(at:25).isEmpty && remaining == bag && last == played && recent == cooldowns)
+        puntReturn(spot:25)
+        precondition(effects["hands"] === effect && voice === phrase)
+        precondition(last["hands"] == hands && last[call] == spoken)
+        precondition(pool.sounds.object(forKey:spoken as NSString) == nil)
+        precondition(player(hands,channel:"hands") === effect)
+        clearSpeech()
     }
     private func checkSituations() {
         var m = Match(minutes:3,receive:0)

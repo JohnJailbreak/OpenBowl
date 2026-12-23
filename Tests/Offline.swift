@@ -190,9 +190,21 @@ enum OfflineChecks {
             var k = base
             k.practicePunt(atCatch:false)
             precondition(k.phase == .flight && k.canSwitch)
+            var unswitched = k
             let initial = k.selectedSlot
             k.switchCoverage()
             precondition(k.selectedSlot != initial)
+            // Check both drives at 4:3, 16:9 and the wide phone aspect.
+            // The ring clears the trailing Switch button. The two slots
+            // and the actual returner fit even on the narrowest display.
+            for half in [360.0,480.0,585.0] {
+                let x = k.puntCameraX(halfWidth:half)
+                precondition(unswitched.puntCameraX(halfWidth:half) == x)
+                for p in [k.unit[initial!],k.unit[k.selectedSlot!],k.returner] {
+                    precondition(abs(p.x-x)+24 < half)
+                }
+                precondition(k.unit[k.selectedSlot!].x-x > -half/2)
+            }
             while k.canSwitch && k.ticks < 1200 {
                 let free = (0..<11).filter { k.down[$0] == 0 && k.partner[$0] < 0 }
                 k.switchCoverage()
@@ -209,9 +221,11 @@ enum OfflineChecks {
                 }
                 k.tick()
             }
-            while tackle.phase == .returning && tackle.ticks < 1200 { tackle.tick() }
+            while unswitched.canSwitch && unswitched.ticks < 1200 { unswitched.tick() }
+            while tackle.phase == .returning && tackle.ticks < 1200 { tackle.tick(); direct.tick() }
+            precondition(tackle.tackler != nil && tackle.unit == direct.unit && tackle.liveTicks == direct.liveTicks)
             precondition(k.outcome == .tackled && k.tackler != nil && !k.landedDive)
-            precondition(k.unit == tackle.unit && k.tackler == tackle.tackler && k.liveTicks == tackle.liveTicks)
+            precondition(k.unit == unswitched.unit && k.tackler == unswitched.tackler && k.liveTicks == unswitched.liveTicks)
             let i = k.tackler!, end = k
             precondition((k.unit[i]-k.ball).length <= 15 && k.down[i] == 0 && k.partner[i] < 0)
             for _ in 0..<100 { k.tick(); k.switchCoverage() }

@@ -702,6 +702,23 @@ struct SpecialTeams {
     private static let coverageOrder = [6,7,10,0,1,2,3,4,5,8,9]
     var selectedSlot: Int? { selected < 0 ? nil:Self.coverageOrder[selected] }
     var canSwitch: Bool { punt && !cpu && (phase == .flight || phase == .returning) }
+    // While covering a kick, leave the trailing quarter of the screen
+    // clear for SWITCH and the ring. Use the front of the coverage unit
+    // so changing players never snaps the camera. The ball has priority
+    // on long kicks and narrow screens. Receiving keeps its usual lead.
+    func puntCameraX(halfWidth: Double) -> Double {
+        let follow = ball.x+80
+        guard !cpu, selectedSlot != nil else { return follow }
+        var front = unit[0].x, back = front
+        for i in 1..<11 {
+            front = max(front,unit[i].x)
+            back = min(back,unit[i].x)
+        }
+        // A breakaway can leave the entire kicking team behind the ball.
+        let safe = halfWidth*0.84
+        let focus = max(back-safe,min(follow,front+0.45*halfWidth))
+        return max(ball.x-safe,min(ball.x+safe,focus))
+    }
     private(set) var tackler: Int?
     private(set) var landedDive = false
     var coverage: [Point] { Self.coverageOrder.prefix(3).map { unit[$0] } }
@@ -814,6 +831,7 @@ struct SpecialTeams {
     var axis: Double { punt ? 800 : 2510-kicker.x }
     var limit: Double { punt ? 235+(10-skill)*8:100 }
     var yards: Int { Int(((ball.x-line)/20).rounded()) }
+    var returnYard: Int { Int(((2300-landing.x)/20).rounded()) }
     var resultText: String { outcome?.rawValue ?? "" }
     var prompt: String { puntNotice ?? "" }
     init(punt: Bool, yard: Int, skill: Int, strength: Int, difficulty: Int, cpu: Bool = false, hash: Double = 0, fraction: Double = 0, pat: Bool = false) {
@@ -853,9 +871,12 @@ struct SpecialTeams {
     // the catch or at the return, keeping every block and velocity intact.
     mutating func practicePunt(atCatch: Bool) {
         guard punt && !cpu && phase == .power else { return }
-        power = 55; tap(); tap()
+        // A shorter switch drill fits both gunners and the returner in
+        // the opening frame, including a 4:3 display. The tackle drill
+        // keeps a full kick so there's time to steer after the catch.
+        power = atCatch ? 55:20; tap(); tap()
         for _ in 0..<300 {
-            if phase == .returning || phase == .done || (!atCatch && flightAge >= 160) { break }
+            if phase == .returning || phase == .done || (!atCatch && flightAge >= 180) { break }
             tick()
         }
         // Start on the other gunner so the first SWITCH is visible.
