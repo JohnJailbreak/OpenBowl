@@ -251,7 +251,7 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
         let time = String(format:"%d:%02d",seconds/60,seconds%60)
         if scoreLabel.text != time { scoreLabel.text = time }
     }
-    var passed = false, timer: Timer?, meterStart = 0.0
+    var passed = false, timer: Timer?, kickClock = KickFrameClock()
     var setupName = "", starCount = 3, favorite = 64
     var newSchool = 141, isSenior = false
     var backdrop = navy, filter = "", selectedGroup = "", searchField: UITextField?
@@ -375,7 +375,8 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
         let page = caller.prefix { $0 != "(" }
         GameDiagnostics.shared.event("SCREEN","name=\(page) field=\(field) tab=\(activeTab)")
         clearPulse()
-        timer?.invalidate(); timer = nil; playing = false; kickView?.removeFromSuperview(); kickView = nil
+        timer?.invalidate(); timer = nil; playing = false; scene.kickFrame = nil
+        kickView?.removeFromSuperview(); kickView = nil
         board.subviews.filter { $0 !== pitch }.forEach { $0.removeFromSuperview() }
         playerLabel = nil; clockButton = nil; lastCarrier = nil
         phaseButton = nil; scoreLabel = nil; snapBar = nil; searchField = nil

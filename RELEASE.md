@@ -1,5 +1,14 @@
 # Heisman 27 release notes
 
+## 0.27.0
+
+### Punts and turnovers
+
+- Punts use the extra point meter, aiming arrow and player highlights. Tap **Switch** during flight or the return to take the nearest free coverage player. Drag to pursue.
+- Punt returns use the display clock and do less work every frame. Watch the tackler and returner fall, then get back up with the ball still secured.
+- See who scoops up a fumble in live play and in the replay. Defenders can now catch a routine interception on their feet and jump for a high pass.
+- In **Extras**, hold **Export Debug Log** to open **Practice Field**. The newest group has nine drills for kicks, coverage, both fumble recoveries and both kinds of interception. The original 13 drills remain in Build 75.1.
+
 ## 0.26.0
 
 ### iPhone performance

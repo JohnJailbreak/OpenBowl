@@ -1683,7 +1683,12 @@ struct PassingDrill {
     private(set) var caughtAt = -100, exchangeAt = -100
     private(set) var spill: Flight?
     private(set) var spillAt = -100
+    // Keep the original carrier for stats and the downed runner's pose.
+    // A sideline ruling has no player to animate.
+    enum Recoverer: Equatable { case quarterback, receiver(Int), defender(Int) }
+    private(set) var recoverer: Recoverer?
     private(set) var catchHigh = false
+    private var elevatedPickContact = false
     var strengths = [Int](repeating:5,count:6)
     var defenseStrength = 5
     private(set) var athletes: FieldRatings?
@@ -2042,6 +2047,25 @@ struct PassingDrill {
         releaseCPU(Self.cpuFlight(from:qb.pos,to:coverage[3].pos,arc:0.4).ball)
         beginInterception(by:3,at:Point(scrimmage+280,240))
     }
+    // Start one pass just before the catch. The normal collision and
+    // pursuit paths decide the interception and hand control to the chase.
+    mutating func practicePick(jumping: Bool) {
+        let spot = Point(scrimmage+300,240)
+        coverage[3] = Runner(spot,facing:-1)
+        if jumping { motion[3].jump = 23 }
+        releaseCPU(Flight(ground:spot-Point(72,0),heading:Point(1,0),speed:6,
+                          vertical:-1.2,height:jumping ? 60:42))
+    }
+    // Place a teammate or an opponent closest to the bounce. Neither the
+    // winner nor the result is scripted: both come from chaseSpill().
+    mutating func practiceFumble(defense: Bool) {
+        let spot = Point(scrimmage+260,240)
+        carrier = -1; phase = .running; qb = Runner(spot)
+        tackler = 2; coverage[2] = Runner(spot+Point(12,-5),facing:-1)
+        if defense { coverage[3] = Runner(spot+Point(76,56),facing:-1) }
+        else { receivers[4] = Runner(spot+Point(8,-78)) }
+        spillBall(sign:defense ? 1:-1)
+    }
     mutating func practiceMiss() {
         // A short, wide throw landing behind the receivers.
         let ground = Point(scrimmage-52,104)
@@ -2055,7 +2079,11 @@ struct PassingDrill {
         guard contested else { end(.pick,at:spot); return }
         interceptionSpot = spot
         leftEndZone = spot.x < Self.goal
-        catchHigh = (flight?.height ?? 0) > 19 || motion[i].jump > 0
+        // Standing defenders can reach 30. Keep the existing collision
+        // bounds for pursuit, independent of which catch is drawn.
+        let height = flight?.height ?? 0
+        elevatedPickContact = height > 19
+        catchHigh = motion[i].jump > 0 || !CatchWindow.inReach(height:height,leaping:false)
         caughtAt = ticks
         flight = nil; carrier = nil; dots = []
         coverage[i].pos = spot
@@ -2150,7 +2178,7 @@ struct PassingDrill {
             }
             putPursuer(p,k)
             let reach = 17.0
-            let hit = lunging ? ContactRating.diveHits(p,carrier:coverage[i],pose:carryPose):(p.pos-pos).length < reach
+            let hit = lunging ? ContactRating.diveHits(p,carrier:coverage[i],pose:pickContactPose):(p.pos-pos).length < reach
             if runAge > 7 && evade == 0 && !diving && !blocked && hit {
                 returnTackler = k
                 if lunging { impact = DiveImpact(p,remaining:chaseMotion[k].dive) }
@@ -2313,11 +2341,12 @@ struct PassingDrill {
         }
         return false
     }
-    var carryPose: ContactRating.Pose {
-        if catchHigh && ticks-caughtAt < 23 && stutter == 0 && truck == 0 && ticks-truckAt >= 15 {
-            return .catchHigh
-        }
-        return .run
+    private var catching: Bool {
+        ticks-caughtAt < 23 && stutter == 0 && truck == 0 && ticks-truckAt >= 15
+    }
+    var carryPose: ContactRating.Pose { catchHigh && catching ? .catchHigh:.run }
+    private var pickContactPose: ContactRating.Pose {
+        (catchHigh || elevatedPickContact) && catching ? .catchHigh:.run
     }
     var passerSet: Bool { ticks > 30 && qb.velocity.length < 0.3 }
     private(set) var wrap: Wrap?
@@ -3332,24 +3361,28 @@ struct PassingDrill {
             return
         }
         var nearest = Double.infinity
-        var lost = false
+        var winner = Recoverer.quarterback
         for i in receivers.indices where i != carrier {
             receivers[i].chase(p,acceleration:0.14)
-            nearest = min(nearest,(receivers[i].pos-p).length)
+            let gap = (receivers[i].pos-p).length
+            if gap < nearest { winner = .receiver(i); nearest = gap }
         }
         if carrier != -1 {
             qb.chase(p,acceleration:0.108)
-            nearest = min(nearest,(qb.pos-p).length)
+            let gap = (qb.pos-p).length
+            if gap < nearest { winner = .quarterback; nearest = gap }
         }
         for i in coverage.indices where i != tackler {
             if advanceMotion(i) { continue }
             let aim = i == defender && manual.length > 0.01 ? coverage[i].pos+manual*60:p
             coverage[i].chase(aim,acceleration:0.13)
             let gap = (coverage[i].pos-p).length
-            if gap < nearest { lost = true; nearest = gap }
+            if gap < nearest { winner = .defender(i); nearest = gap }
         }
         if (ticks-spillAt >= 17 && f.height <= 12 && nearest < 17) || ticks-spillAt > 130 {
-            end(lost ? .fumble:.recovered,at:p)
+            recoverer = winner
+            if case .defender = winner { end(.fumble,at:p) }
+            else { end(.recovered,at:p) }
         }
     }
 
