@@ -637,6 +637,33 @@ struct Wind: Codable {
     }
 }
 
+// SpriteKit supplies the display time. Round the accumulated time to the
+// nearest 60 Hz tick so small timestamp jitter doesn't alternate 0/2 steps.
+// A background/resume gap never fast-forwards through a live kick.
+struct KickFrameClock {
+    private var previous: Double?
+    private var remainder = 0.0
+    private(set) var interval = 0.0
+    private(set) var returnFrames = 0, longFrames = 0
+    private(set) var returnTime = 0.0, longest = 0.0
+
+    mutating func steps(at time: Double, paused: Bool, returning: Bool = false) -> Int {
+        interval = previous.map { max(0,time-$0) } ?? (1.0/60)
+        previous = time
+        if paused { remainder = 0; return 0 }
+        if interval > 0.2 { remainder = 0; return 1 }
+        if returning && interval > 0 {
+            returnFrames += 1; returnTime += interval
+            longest = max(longest,interval)
+            if interval > 0.05 { longFrames += 1 }
+        }
+        remainder += interval*60
+        let due = Int(remainder+0.5)
+        remainder -= Double(due)
+        return due
+    }
+}
+
 struct SpecialTeams {
     enum Phase { case direction, power, snap, flight, returning, done }
     enum Outcome: String {
@@ -670,7 +697,14 @@ struct SpecialTeams {
     private var force = [Double](repeating:1,count:22)
     private var pace = [Double](repeating:0.099,count:22)
     private(set) var diving = Set<Int>()
-    var coverage: [Point] { [unit[6],unit[7],unit[10]] }
+    // Preserve the three original tap targets and their selection indices.
+    // SWITCH can also select the punter, line or shields after release.
+    private static let coverageOrder = [6,7,10,0,1,2,3,4,5,8,9]
+    var selectedSlot: Int? { selected < 0 ? nil:Self.coverageOrder[selected] }
+    var canSwitch: Bool { punt && !cpu && (phase == .flight || phase == .returning) }
+    private(set) var tackler: Int?
+    private(set) var landedDive = false
+    var coverage: [Point] { Self.coverageOrder.prefix(3).map { unit[$0] } }
     var protection: [Point] { Array(unit[1...5])+Array(unit[8...9]) }
     var pursuit: [Point] { [unit[0]]+protection }
     var rushers: [Point] { Array(unit[11...16]) }
@@ -709,7 +743,7 @@ struct SpecialTeams {
         return ticks
     }
     var aimError = 0.0, crowdStrength = 0.0
-    var guideLength: Double { punt ? 480:224 }
+    var guideLength: Double { 224 }
     var specialistSpeed = [2.97,2.97,2.56]
     private var returnSpeed = 2.5
     private var returnAcceleration = 0.091
@@ -770,7 +804,7 @@ struct SpecialTeams {
             pace[i] = 0.099*(0.78+0.044*Double(traits[2]))
         }
         guard punt else { return }
-        for (i,slot) in [6,7,10].enumerated() {
+        for (i,slot) in Self.coverageOrder.prefix(3).enumerated() {
             specialistSpeed[i] *= 0.78+0.044*Double(lineup[slot]?.traits[2] ?? 5)
         }
         let best = receiving.puntReturner?.traits[2] ?? 5
@@ -781,14 +815,7 @@ struct SpecialTeams {
     var limit: Double { punt ? 235+(10-skill)*8:100 }
     var yards: Int { Int(((ball.x-line)/20).rounded()) }
     var resultText: String { outcome?.rawValue ?? "" }
-    var prompt: String {
-        if cpu { return puntNotice ?? "" }
-        switch phase {
-        case .direction: return punt ? "SELECT PUNT DIRECTION":"SELECT DIRECTION"
-        case .power: return punt ? "SELECT PUNT POWER":"SELECT POWER"
-        default: return ""
-        }
-    }
+    var prompt: String { puntNotice ?? "" }
     init(punt: Bool, yard: Int, skill: Int, strength: Int, difficulty: Int, cpu: Bool = false, hash: Double = 0, fraction: Double = 0, pat: Bool = false) {
         self.pat = pat; self.punt = punt; self.cpu = cpu
         self.skill = Double(bound(skill,1,10)); self.strength = Double(bound(strength,1,10))
@@ -822,6 +849,28 @@ struct SpecialTeams {
             unit.append(Point(x+60,y-22))
         }
     }
+    // The two coverage drills use a real straight punt. Start just before
+    // the catch or at the return, keeping every block and velocity intact.
+    mutating func practicePunt(atCatch: Bool) {
+        guard punt && !cpu && phase == .power else { return }
+        power = 55; tap(); tap()
+        for _ in 0..<300 {
+            if phase == .returning || phase == .done || (!atCatch && flightAge >= 160) { break }
+            tick()
+        }
+        // Start on the other gunner so the first SWITCH is visible.
+        if !atCatch && canSwitch { tap(unit[6]) }
+    }
+    // Re-evaluate at touch-down. The target is the actual returner, even
+    // while the ball is in flight. Do not take over an engaged or down man.
+    mutating func switchCoverage() {
+        guard canSwitch else { return }
+        var best = Double.infinity
+        for (choice,slot) in Self.coverageOrder.enumerated() where down[slot] == 0 && partner[slot] < 0 {
+            let distance = (unit[slot]-returner).length
+            if distance < best { best = distance; selected = choice }
+        }
+    }
     mutating func tap(_ field: Point = .zero) {
         if puntNotice != nil { puntNotice = nil; return }
         switch phase {
@@ -831,8 +880,11 @@ struct SpecialTeams {
             if punt { selected = aim < 0 ? 0:1 }
         case .flight, .returning:
             guard punt && !cpu else { return }
-            if let i = coverage.indices.min(by:{ (coverage[$0]-field).length < (coverage[$1]-field).length }),
-               (coverage[i]-field).length < 38 { selected = i }
+            var best = 38.0
+            for (i,slot) in Self.coverageOrder.prefix(3).enumerated() {
+                let distance = (unit[slot]-field).length
+                if distance < best { best = distance; selected = i }
+            }
             return
         default: return
         }
@@ -869,7 +921,7 @@ struct SpecialTeams {
         if height < 140 && (fraction < 0.1 || fraction > 0.9) { return .post }
         return .good
     }
-    mutating func tick(scatter: Double = 0) {
+    mutating func tick(scatter: @autoclosure () -> Double = 0) {
         guard puntNotice == nil && !holdingPower else { return }
         if phase == .snap && liveTicks == 0 && cpu && punt {
             peelAt = Self.peelSchedule { Double.random(in:0..<1) }
@@ -894,7 +946,7 @@ struct SpecialTeams {
             if power <= 0 { power = 0; flip = 1 }
         case .snap:
             snapUnit()
-            if phase == .snap && liveTicks >= launchTick { launch(scatter) }
+            if phase == .snap && liveTicks >= launchTick { launch(scatter()) }
         case .flight:
             let before = ball
             if !punt && flightAge <= 22 { moveUnit() }
@@ -934,9 +986,10 @@ struct SpecialTeams {
             unit[21] = returner; moveUnit()
             if ball.x <= 300 { finish(.touchdown) }
             else if abs(ball.y-240) >= 168 { finish(.out) }
-            else if landingDive || age >= 720 { finish(.tackled) }
+            else if landingDive || age >= 720 { landedDive = landingDive; finish(.tackled) }
             else if evade == 0 && dive == 0 && (!cpu || age > 7) {
-                if (0..<11).contains(where:{ down[$0] == 0 && partner[$0] < 0 && (unit[$0]-ball).length <= 15 }) {
+                if let slot = (0..<11).first(where:{ down[$0] == 0 && partner[$0] < 0 && (unit[$0]-ball).length <= 15 }) {
+                    tackler = slot
                     finish(.tackled)
                 }
             }
@@ -945,9 +998,10 @@ struct SpecialTeams {
     // punt.js movement roles. Six rush the protection, two jam the
     // gunners for 300 ms, then peel back. Safeties form the return wall.
     // The nearest threat must be strictly inside the block radius.
-    static func blockTarget(from p: Point, threats: [Point], carrier: Point) -> (point:Point, slot:Int?) {
+    static func blockTarget(from p: Point, threats: [Point], carrier: Point,
+                            eligible: (Int) -> Bool = { _ in true }) -> (point:Point, slot:Int?) {
         var distance = 130.0, slot: Int?
-        for i in threats.indices {
+        for i in threats.indices.prefix(11) where eligible(i) {
             let gap = (threats[i]-p).length
             if gap < distance { slot = i; distance = gap }
         }
@@ -955,8 +1009,9 @@ struct SpecialTeams {
         return (carrier+Point(-70,p.y > carrier.y ? 30:-30),nil)
     }
     private func peel(_ i: Int) -> Point? {
-        let p = rushers[i]
-        guard peelAt[i] > 0, liveTicks >= peelAt[i], p.x-line < 210 else { return nil }
+        guard peelAt[i] > 0, liveTicks >= peelAt[i] else { return nil }
+        let p = unit[11+i]
+        guard p.x-line < 210 else { return nil }
         return Point(min(2470,max(130,returner.x-130)),min(385,max(95,returner.y+(p.y > center ? 45:-45))))
     }
     private mutating func snapUnit() {
@@ -991,24 +1046,26 @@ struct SpecialTeams {
             speed[21] = delta.unit*min(stride,delta.length)
             unit[21] = unit[21]+speed[21]
         }
-        let positions = unit
+        // Compute all impulses from the same positions before integrating.
+        // This keeps simultaneous pursuit without copying the unit each tick.
+        let steering = manual.length > 0.1 ? selectedSlot:nil
         for i in 0..<last {
             if down[i] > 0 {
                 down[i] -= 1; speed[i] = .zero
                 continue
             }
             if partner[i] >= 0 { continue }
-            var target = positions[i], effort = 1.0, acceleration = pace[i]
-            let p = positions[i]
+            var target = unit[i], effort = 1.0, acceleration = pace[i]
+            let p = unit[i]
             if !punt {
                 if i < 2 { continue }
                 if i < 11 {
                     var cost = Double.infinity
                     for r in 11..<22 where down[r] == 0 && partner[r] < 0 {
-                        let delta = positions[r]-p
+                        let delta = unit[r]-p
                         let score = delta.length+abs(delta.y)*0.18
                         if (-25...130).contains(delta.x), abs(delta.y) <= 78, delta.length <= 138, score < cost {
-                            cost = score; target = positions[r]-Point(14,0)
+                            cost = score; target = unit[r]-Point(14,0)
                         }
                     }
                     effort = 0.624; acceleration = 0.055
@@ -1016,10 +1073,10 @@ struct SpecialTeams {
                     target = kicker; effort = 1.1
                     if !pat && p.x > line-35 {
                         var best = Double.infinity
-                        for g in 2..<11 where down[g] == 0 && abs(positions[g].x-line) < 85 {
-                            let dy = abs(positions[g].y-p.y)
+                        for g in 2..<11 where down[g] == 0 && abs(unit[g].x-line) < 85 {
+                            let dy = abs(unit[g].y-p.y)
                             if dy < best {
-                                best = dy; target = positions[g]-Point(18,0)
+                                best = dy; target = unit[g]-Point(18,0)
                             }
                         }
                         let d = (target-p).length
@@ -1037,12 +1094,12 @@ struct SpecialTeams {
                     else {
                         var best = i <= 5 ? 54.0:90.0
                         for j in 11..<21 where down[j] == 0 {
-                            let gap = (positions[j]-p).length
-                            if gap < best { best = gap; target = positions[j] }
+                            let gap = (unit[j]-p).length
+                            if gap < best { best = gap; target = unit[j] }
                         }
                         effort = i <= 5 ? 0.4:0.7
                     }
-                } else if (gun || i == 10) && selected == choice && manual.length > 0.1 {
+                } else if i == steering {
                     target = p+manual; effort = 1.25
                 } else if phase == .flight {
                     target = Point(landing.x-p.x < 20 ? p.x+400:landing.x,i == 0 ? landing.y:p.y)
@@ -1054,13 +1111,14 @@ struct SpecialTeams {
             } else if snapped {
                 if i <= 16 { target = kicker; effort = 1.10 }
                 else {
-                    let gun = positions[i-11]
+                    let gun = unit[i-11]
                     target = liveTicks <= 18 ? gun:Point(returner.x+110,gun.y)
                     effort = liveTicks <= 18 ? 0.85:1.06
                 }
             } else {
-                let threats = (0..<11).compactMap { down[$0] == 0 && partner[$0] < 0 ? positions[$0]:nil }
-                let block = Self.blockTarget(from:p,threats:threats,carrier:returner)
+                let block = Self.blockTarget(from:p,threats:unit,carrier:returner) {
+                    down[$0] == 0 && partner[$0] < 0
+                }
                 target = block.point
                 effort = (target-p).length < 12 ? 0:(block.slot == nil ? 1:0.95)
             }
@@ -1068,7 +1126,9 @@ struct SpecialTeams {
             let pushForce: Double = acceleration * effort
             let impulse = Point(heading.x*pushForce,heading.y*0.75*pushForce)
             speed[i] = (speed[i]+impulse)*0.94
-            let step = p+speed[i]
+        }
+        for i in (punt ? (snapped ? 1:0):2)..<last where speed[i] != .zero {
+            let step = unit[i]+speed[i]
             unit[i] = Point(max(115,min(2485,step.x)),max(72,min(408,step.y)))
         }
         // Latch one opponent per blocker. A connected pair cannot tackle,

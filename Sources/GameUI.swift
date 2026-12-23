@@ -357,6 +357,13 @@ enum FieldTest: String, CaseIterable {
     case pat = "EXTRA POINT", fieldGoal = "FIELD GOAL", punt = "PUNT"
     case returnPunt = "PUNT RETURN", qb = "QB KNEEL", receive = "KICK KNEEL"
     case quarter = "QUARTER CARD"
+    case puntSwitch = "PUNT SWITCH", puntTackle = "PUNT TACKLE"
+    case offenseScoop = "OFFENSE SCOOP", defenseScoop = "DEFENSE SCOOP"
+    case lowPick = "LOW PICK", highPick = "HIGH PICK"
+
+    var waitsForEvent: Bool {
+        self == .offenseScoop || self == .defenseScoop || self == .lowPick || self == .highPick
+    }
 
     var hint: String {
         switch self {
@@ -368,6 +375,12 @@ enum FieldTest: String, CaseIterable {
         case .bounce: return "WATCH THE BOUNCE AFTER THE WHISTLE"
         case .pat, .fieldGoal, .punt: return "TAP POWER THEN AIM  ·  WAIT TO TEST A BLOCK"
         case .returnPunt: return "TAP TO START  ·  STEER AFTER THE CATCH"
+        case .puntSwitch: return "TAP SWITCH TO START  ·  DRAG TO PURSUE"
+        case .puntTackle: return "WATCH THE TACKLE OR SWITCH AND CHASE"
+        case .offenseScoop: return "TAP TO WATCH THE OFFENSE RECOVER"
+        case .defenseScoop: return "TAP TO WATCH THE DEFENSE RECOVER"
+        case .lowPick: return "TAP FOR A STANDING PICK  ·  CHASE THE RETURN"
+        case .highPick: return "TAP FOR A JUMPING PICK  ·  CHASE THE RETURN"
         case .qb: return "DIVE BEFORE REACHING THE LINE"
         case .receive: return "DIVE BEFORE LEAVING THE END ZONE"
         case .quarter: return "TAP ANYWHERE"
@@ -382,6 +395,9 @@ struct PracticeBuild {
 
     // Group drills by the release that introduced them.
     static let releases = [
+        PracticeBuild(number:"97.1",version:"0.27.0",drills:[
+            .pat,.punt,.returnPunt,.puntSwitch,.puntTackle,.offenseScoop,.defenseScoop,.lowPick,.highPick
+        ]),
         PracticeBuild(number:"78.1",version:"0.19.0",drills:[]),
         PracticeBuild(number:"75.1",version:"0.18.0",drills:[
             .wheel,.short,.pass,.blitz,.pick,.bounce,.pat,.fieldGoal,.punt,.returnPunt,.qb,.receive,.quarter
@@ -488,7 +504,7 @@ extension Desk {
             match.series(test == .pat ? 97:74)
             if test == .pat { match.stage = .conversion }
             kick(false)
-        case .punt, .returnPunt:
+        case .punt, .returnPunt, .puntSwitch, .puntTackle:
             match.downs = 4
             kick(true,cpu:test == .returnPunt)
         default:
@@ -978,6 +994,8 @@ extension Desk {
         switch fieldTest {
         case .pick: model.practiceInterception()
         case .bounce: model.practiceMiss()
+        case .offenseScoop, .defenseScoop: model.practiceFumble(defense:fieldTest == .defenseScoop)
+        case .lowPick, .highPick: model.practicePick(jumping:fieldTest == .highPick)
         case .qb:
             model.touchDown(.zero); model.drag(Point(-55,0)); model.drag(.zero); model.lift(.zero)
         default: break
@@ -985,7 +1003,7 @@ extension Desk {
         passed = false; stopAtWhistle = false
         scene.leftward = leftward
         scene.play(model,side:side,defense:defensive,line:match.exactLine,labels:prefs.labels ? shortNames:[],steer:prefs.steer,context:context,forcePass:fieldTest == .blitz)
-        if fieldTest != nil { scene.waitForRunner() }
+        if let fieldTest { scene.waitForRunner(event:fieldTest.waitsForEvent) }
         GameDiagnostics.shared.event("LINEUP","side=\(side) edge=\(edge) coverage=\(pattern) disguise=\(disguise) " +
             "arm=\(ratings[1]) accuracy=\(ratings[0]) speed=\(pace) \(match.diagnosticState)")
         liveHUD()
@@ -1343,11 +1361,19 @@ extension Desk {
             }
         }
     }
-    func switchControl() {
+    func switchControl(punt: Bool = false) {
         let button = key("SWITCH",box(defensiveInset,186,84,30)) {}
         // A second finger can switch while the first is still steering.
         button.addAction(UIAction { [weak self] _ in
-            self?.scene.switchPlayer(); self?.playerRibbon()
+            guard let self else { return }
+            if punt {
+                guard self.kickState?.canSwitch == true else { return }
+                self.kickState?.switchCoverage()
+                self.kickView?.waitingForSwitch = false
+                GameDiagnostics.shared.event("INPUT","punt switch slot=\(self.kickState?.selectedSlot ?? -1)")
+            } else {
+                self.scene.switchPlayer(); self.playerRibbon()
+            }
         },for:.touchDown)
         snapBar = button
     }
@@ -1629,6 +1655,9 @@ extension Desk {
         state.assignKickers(team,DepthChart(rosters[1-match.side]))
         if punt {
             if cpu { state.awaitPunt(Campus.team(teams[match.side]).name) }
+            else if fieldTest == .puntSwitch || fieldTest == .puntTackle {
+                state.practicePunt(atCatch:fieldTest == .puntTackle)
+            }
         }
         if !punt, let wind = match.wind { state.wind = wind; state.leftward = leftward }
         stagePage(state.line)
@@ -1636,7 +1665,7 @@ extension Desk {
         kickState = state
         GameDiagnostics.shared.event("KICK","start punt=\(punt) cpu=\(cpu) left=\(leftward) wind=\(state.wind.speed),\(state.wind.direction) \(match.diagnosticState)")
         if !cpu && !punt { windPanel(kicking:true) }
-        if !cpu && !punt && fieldTest == nil {
+        if !cpu && fieldTest == nil {
             let pat = match.stage == .conversion
             let back = pitchButton("",box(leftward ? 8:376,68,96,32)) {
                 guard self.kickState?.phase == .power else { return }
@@ -1652,23 +1681,22 @@ extension Desk {
         layer.contentMode = .redraw
         layer.isOpaque = false; layer.backgroundColor = .clear
         layer.host = self; kickView = layer
+        layer.waitingForSwitch = fieldTest == .puntSwitch
+        if state.canSwitch { switchControl(punt:true) }
         view.insertSubview(layer,belowSubview:board)
         scene.specialFrame(state)
         layer.setNeedsDisplay()
-        meterStart = CACurrentMediaTime()
-        timer = Timer.scheduledTimer(withTimeInterval:1/60.0,repeats:true) { [weak self] _ in self?.stepKick() }
+        kickClock = KickFrameClock()
+        scene.kickFrame = { [weak self] now in self?.stepKick(at:now) }
     }
-    private func stepKick() {
+    private func stepKick(at now: TimeInterval) {
         guard var k = kickState, let layer = kickView else { return }
-        if k.puntNotice != nil { meterStart = CACurrentMediaTime(); return }
-        let now = CACurrentMediaTime()
-        if now-meterStart > 0.2 {
-            GameDiagnostics.shared.event("KICK","meterReset gapMs=\(GameDiagnostics.number((now-meterStart)*1000))")
-            meterStart = now-1/60
-        }
-        let frames = Int((now-meterStart)*60)
+        let held = k.puntNotice != nil || k.holdingPower || layer.waitingForSwitch
+        let frames = kickClock.steps(at:now,paused:held,returning:k.phase == .returning)
         guard frames > 0 else { return }
-        meterStart += Double(frames)/60
+        if kickClock.interval > 0.2 {
+            GameDiagnostics.shared.event("KICK","meterReset gapMs=\(GameDiagnostics.number(kickClock.interval*1000))")
+        }
         if var p = match.pulse {
             let setup = k.phase == .power || k.phase == .direction || k.phase == .snap
             let goal = !k.punt && !match.tryPlay && setup
@@ -1677,6 +1705,9 @@ extension Desk {
             k.crowdStrength = goal ? p.strength:0
             match.pulse = p; presentPulse(p)
         }
+        // Give this synchronous update sole ownership of the lineup buffers.
+        // Publish the new state before any display or result callbacks.
+        kickState = nil
         for _ in 0..<frames {
             let old = k.phase
             k.tick(scatter:Double.random(in:-1...1))
@@ -1690,6 +1721,7 @@ extension Desk {
             if old == .flight && k.phase == .returning {
                 Audio.shared.college.puntReturn(spot:Int(((2300-k.landing.x)/20).rounded()))
             }
+            if k.phase == .done { break }
         }
         kickState = k; scene.specialFrame(k,updatingPower:true)
         layer.refresh(k)
@@ -1697,10 +1729,20 @@ extension Desk {
             let seconds = max(0,match.clock-(k.punt ? k.liveTicks/60:min(4,k.liveTicks/60)))
             showClock(seconds)
         }
-        if k.phase == .flight { snapBar?.removeFromSuperview(); snapBar = nil }
+        if k.canSwitch {
+            if snapBar == nil { switchControl(punt:true) }
+        } else if k.phase == .flight || k.phase == .done {
+            snapBar?.removeFromSuperview(); snapBar = nil
+        }
         if k.phase != .power { phaseButton?.removeFromSuperview(); phaseButton = nil }
         guard k.phase == .done else { return }
-        timer?.invalidate(); timer = nil; layer.isUserInteractionEnabled = false
+        scene.kickFrame = nil; layer.isUserInteractionEnabled = false
+        if kickClock.returnTime > 0 {
+            let hz = Double(kickClock.returnFrames)/kickClock.returnTime
+            GameDiagnostics.shared.event("PUNT_RETURN","cpu=\(k.cpu) frames=\(kickClock.returnFrames) fps=\(GameDiagnostics.number(hz)) " +
+                "worstMs=\(GameDiagnostics.number(kickClock.longest*1000)) over50ms=\(kickClock.longFrames) tackler=\(k.tackler ?? -1)")
+        }
+        if k.outcome == .tackled { scene.settlePunt(k,at:now) }
         Audio.shared.college.finishKick(k,match:match,teams:teams)
         if !k.punt { Audio.shared.cue(k.outcome == .good ? "audience_fg":"audience_dis",0.55) }
         let side = match.side, quarter = match.quarter
@@ -1986,12 +2028,15 @@ extension Desk {
             grab("141-builds-phone")
             captureMenu("142-builds")
             precondition(self.practiceSession == nil && self.teams == savedTeams)
-            precondition(PracticeBuild.releases.flatMap { $0.drills } == FieldTest.allCases)
-            checkMenuButton("BUILD 78.1",box(29,68,204,51),false)
-            checkMenuButton("BUILD 75.1",box(247,68,204,51),true)
-            checkMenuButton("BUILD 67.1",box(29,130,204,51),false)
-            checkMenuButton("BUILD 62.1",box(247,130,204,51),false)
-            checkMenuButton("BUILD 59.1",box(138,192,204,51),false)
+            let latest = PracticeBuild.releases[0], newBuild = "BUILD "+latest.number
+            precondition(Set(PracticeBuild.releases.flatMap { $0.drills }) == Set(FieldTest.allCases))
+            precondition(latest.drills.count == 9 && Set(latest.drills).count == 9)
+            checkMenuButton(newBuild,box(29,68,204,51),true)
+            checkMenuButton("BUILD 78.1",box(247,68,204,51),false)
+            checkMenuButton("BUILD 75.1",box(29,130,204,51),true)
+            checkMenuButton("BUILD 67.1",box(247,130,204,51),false)
+            checkMenuButton("BUILD 62.1",box(29,192,204,51),false)
+            checkMenuButton("BUILD 59.1",box(247,192,204,51),false)
             tap("arrow.left")
             checkMenuButton("Export Debug Log",box(14,140,222,84),true)
             self.openFieldTests()
@@ -2003,7 +2048,8 @@ extension Desk {
             for (i,b) in choices.enumerated() {
                 precondition(choices.prefix(i).allSatisfy { !$0.frame.intersects(b.frame) })
             }
-            for test in FieldTest.allCases {
+            precondition(self.practiceSession!.build.drills.count == 13)
+            for test in self.practiceSession!.build.drills {
                 tap(test.rawValue)
                 precondition(self.fieldTest == test && self.inGame)
                 if test == .quarter {
@@ -2020,7 +2066,30 @@ extension Desk {
             }
             tap("arrow.left")
             precondition(self.practiceSession == nil && self.teams == savedTeams && self.match.ball == savedBall)
-            checkMenuButton("BUILD 75.1",box(247,68,204,51),true)
+            checkMenuButton("BUILD 75.1",box(29,130,204,51),true)
+            tap(newBuild)
+            captureMenu("144-return-drills")
+            for test in latest.drills {
+                tap(test.rawValue)
+                tap("RETRY")
+                precondition(self.fieldTest == test && self.inGame)
+                if test == .puntSwitch {
+                    guard let button = self.snapBar as? UIButton else { fatalError("Missing punt switch") }
+                    precondition(self.kickView?.waitingForSwitch == true && self.kickState?.phase == .flight)
+                    let old = self.kickState?.selectedSlot
+                    button.sendActions(for:.touchDown)
+                    precondition(self.kickState?.selectedSlot != old && self.kickView?.waitingForSwitch == false)
+                } else if test == .puntTackle { precondition(self.kickState?.phase == .returning) }
+                else if test == .returnPunt { precondition(self.snapBar == nil && self.kickState?.puntNotice != nil) }
+                else if test.waitsForEvent {
+                    let pass = test == .lowPick || test == .highPick
+                    precondition(self.scene.result.phase == (pass ? .inFlight:.loose))
+                }
+                tap("DRILLS")
+                precondition(self.fieldTest == nil && self.kickState == nil && self.scene.kickFrame == nil)
+            }
+            tap("arrow.left")
+            precondition(self.practiceSession == nil && self.teams == savedTeams && self.match.ball == savedBall)
             tap("arrow.left")
             tap("Export Debug Log"); grab("70-debug-log")
             let cancelled = try! self.prepareDebugLog(), cancelledFile = self.logFile!
@@ -2505,7 +2574,7 @@ extension Desk {
                             self.kickView!.checkRedraws()
                             self.kickState?.power = 41; self.kickState?.tap()
                             precondition(self.kickState?.phase == .direction)
-                            self.timer?.invalidate()
+                            self.scene.kickFrame = nil
                             self.kickState?.aim = 56
                             self.scene.specialFrame(self.kickState!)
                             self.kickView?.setNeedsDisplay()
@@ -2639,7 +2708,7 @@ extension Desk {
                     DispatchQueue.main.asyncAfter(deadline:.now()+0.35) {
                         grab("76-punt-cut")
                         self.kick(true,cpu:true)
-                        self.timer?.invalidate()
+                        self.scene.kickFrame = nil
                         DispatchQueue.main.asyncAfter(deadline:.now()+0.4) {
                             guard var hold = self.kickState else { fatalError("Missing punt") }
                             hold.tick()
@@ -2664,14 +2733,17 @@ extension Desk {
             func practiceScreens(_ n: Int = 0) {
                 let tests: [FieldTest] = [.wheel,.short,.pick,.pat,.punt,.quarter,.bounce,.receive]
                 guard n < tests.count else {
-                    self.fieldTests(); tap("arrow.left"); tap("arrow.left")
-                    self.checkNFL(tap,grab) { referenceScreens { returnScreens() } }
+                    self.fieldTests(); tap("arrow.left"); tap(newBuild)
+                    self.checkReturnDrills(grab) {
+                        self.fieldTests(); tap("arrow.left"); tap("arrow.left")
+                        self.checkNFL(tap,grab) { referenceScreens { returnScreens() } }
+                    }
                     return
                 }
                 let test = tests[n]
                 self.runFieldTest(test)
                 if var kick = self.kickState {
-                    self.timer?.invalidate()
+                    self.scene.kickFrame = nil
                     kick.power = 53; kick.tap()
                     for _ in 0..<32 { kick.tick() }
                     precondition(kick.phase == .direction && kick.unit[11].x < kick.line+20)
@@ -2751,11 +2823,95 @@ extension Desk {
         }
         #endif
     }
+    #if targetEnvironment(simulator)
+    private func checkReturnDrills(_ grab: @escaping (String)->Void,
+                                   done: @escaping ()->Void) {
+        func capture(_ name: String, then next: @escaping ()->Void) {
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.26) { grab(name); next() }
+        }
+        func event(_ index: Int) {
+            let tests: [FieldTest] = [.lowPick,.highPick,.offenseScoop,.defenseScoop]
+            guard index < tests.count else { self.scene.timeScale = 1; done(); return }
+            let test = tests[index]
+            self.runFieldTest(test)
+            self.timer?.invalidate(); self.timer = nil
+            self.scene.checkTurnover(test)
+            self.watchPlay()
+            if index < 2 {
+                capture(index == 0 ? "150-standing-pick":"151-jump-pick") { event(index+1) }
+            } else {
+                let defense = test == .defenseScoop
+                func pickup(_ step: Int) {
+                    let ages = [7,14,26,38]
+                    guard step < ages.count else { event(index+1); return }
+                    let age = ages[step]
+                    self.scene.checkPickup(age,defense:defense)
+                    capture((defense ? "153-defense-":"152-offense-")+String(age)) { pickup(step+1) }
+                }
+                pickup(0)
+            }
+        }
+        func tackle() {
+            self.runFieldTest(.puntTackle)
+            // Let SpriteKit deliver real callbacks, then drive the same
+            // update method to precise whistle ages for reproducible images.
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.8) {
+                let clock = self.kickClock
+                precondition(clock.returnFrames > 0 && self.kickState!.liveTicks > 0)
+                let summary = "Punt return simulator frames \(clock.returnFrames), seconds \(clock.returnTime), worst ms \(clock.longest*1000)\n"
+                FileHandle.standardError.write(Data(summary.utf8))
+                self.runFieldTest(.puntTackle)
+                var tick = 0
+                while self.kickState?.phase == .returning && tick < 730 {
+                    tick += 1
+                    self.scene.update(10+Double(tick)/60)
+                }
+                let end = self.kickState!, whistle = self.scene.kickFrame!
+                self.scene.kickFrame = nil
+                precondition(self.snapBar == nil && self.kickView?.isUserInteractionEnabled == false)
+                func contact(_ n: Int) {
+                    let ages = [0,23,44,72]
+                    guard n < ages.count else { event(0); return }
+                    let age = ages[n]
+                    whistle(10+Double(tick+age)/60)
+                    self.scene.checkPuntContact(end,age:age)
+                    precondition(self.kickState!.liveTicks == end.liveTicks && self.kickState!.ball == end.ball)
+                    capture("149-contact-"+String(age)) { contact(n+1) }
+                }
+                contact(0)
+            }
+        }
+        func coverage() {
+            self.runFieldTest(.puntSwitch)
+            self.scene.checkCoverageRing(self.kickState!)
+            capture("147-coverage") {
+                let button = self.snapBar as! UIButton
+                button.sendActions(for:.touchDown)
+                self.kickClock = KickFrameClock()
+                self.scene.update(1)
+                self.scene.kickFrame = nil
+                self.scene.checkCoverageRing(self.kickState!)
+                capture("148-switched") { tackle() }
+            }
+        }
+        func meter(_ punt: Bool) {
+            self.runFieldTest(punt ? .punt:.pat)
+            self.scene.kickFrame = nil
+            self.kickState?.power = 38
+            self.kickView?.setNeedsDisplay()
+            capture(punt ? "146-punt-meter":"145-pat-meter") {
+                if punt { coverage() } else { meter(true) }
+            }
+        }
+        meter(false)
+    }
+    #endif
 }
 #endif
 
 final class KickLayer: UIView {
     weak var host: Desk?
+    var waitingForSwitch = false
     private var origin: CGPoint?
     private var anchor = Point.zero, previous = Point.zero
     private var began = 0.0, travel = 0.0
@@ -2773,7 +2929,12 @@ final class KickLayer: UIView {
     private func changedArea(_ k: SpecialTeams) -> CGRect? {
         // A tap may change phase between timer callbacks. Compare with the
         // last actual drawing so a coalesced frame also clears old artwork.
-        if k.phase != drawnPhase { return bounds }
+        if k.phase != drawnPhase {
+            // A clear overlay stays clear across flight, return and tackle.
+            if drawnPhase == nil || drawnPhase == .direction || drawnPhase == .power ||
+                k.phase == .power || k.phase == .direction { return bounds }
+            return nil
+        }
         if k.phase == .power && !k.cpu {
             let s = scale
             return box(bounds.midX-128*s,bounds.midY-103*s,256*s,32*s).insetBy(dx:-2,dy:-2).integral
@@ -2790,8 +2951,12 @@ final class KickLayer: UIView {
                 desk.scene.kickPixel(k.kicker+Point(k.axis,-offset).unit*k.guideLength)
             }
             origin = desk.scene.kickPixel(k.kicker)
-            left = k.punt ? edge(-k.limit):desk.scene.kickPixel(Point(2500,270))
-            right = k.punt ? edge(k.limit):desk.scene.kickPixel(Point(2500,208))
+            // The PAT's posts are 340 units in front of its kick spot.
+            // Translate that same guide to the punter at either hash. Only
+            // the actual direction, sweep limits and flight are punt-specific.
+            let center = k.punt ? k.kicker+Point(340,0):Point(2500,240)
+            left = desk.scene.kickPixel(center+Point(0,30))
+            right = desk.scene.kickPixel(center-Point(0,32))
             end = edge(k.targetOffset)
         }
         func area(_ scale: CGFloat) -> CGRect {
@@ -2812,6 +2977,28 @@ final class KickLayer: UIView {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let painter = UIGraphicsImageRenderer(size:bounds.size,format:format)
+        if original.punt {
+            var pat = SpecialTeams(punt:false,yard:97,skill:9,strength:9,difficulty:1,pat:true)
+            var punt = original
+            for power in [0.0,12.5,38,55] {
+                punt.power = power; pat.power = power
+                desk.kickState = pat
+                let a = painter.image { _ in draw(bounds) }
+                desk.kickState = punt
+                let b = painter.image { _ in draw(bounds) }
+                precondition(FieldArt.rgba(a) == FieldArt.rgba(b),"Punt meter differs from PAT")
+            }
+            pat.tap(); punt.tap()
+            for slope in [-0.24,0.0,0.24] {
+                pat.aim = slope*pat.axis; punt.aim = slope*punt.axis
+                let a = Guide(pat,desk), b = Guide(punt,desk)
+                for (p,q) in [(a.left,b.left),(a.right,b.right),(a.end,b.end)] {
+                    precondition(abs((p.x-a.origin.x)-(q.x-b.origin.x)) < 0.01)
+                    precondition(abs((p.y-a.origin.y)-(q.y-b.origin.y)) < 0.01)
+                }
+            }
+            desk.kickState = original
+        }
         var state = original
         var frame = painter.image { _ in draw(bounds) }
         func compare() {
@@ -2855,6 +3042,7 @@ final class KickLayer: UIView {
             return
         }
         guard let k = desk.kickState, !k.cpu || k.phase == .returning else { return }
+        waitingForSwitch = false
         finger = touch; origin = touch.location(in:self)
         anchor = .zero; previous = k.heading; began = touch.timestamp; travel = 0
         if k.phase == .power { desk.kickState?.holdingPower = true }
@@ -2863,7 +3051,7 @@ final class KickLayer: UIView {
         if let k = desk.kickState {
             GameDiagnostics.shared.event("INPUT","kick tick=\(k.ticks) phase=\(k.phase) power=\(k.power) aim=\(k.aim) selected=\(k.selected)")
         }
-        setNeedsDisplay()
+        if k.phase == .power || k.phase == .direction { setNeedsDisplay() }
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let desk = host, let t = finger, touches.contains(t) else { return }
@@ -2910,15 +3098,8 @@ final class KickLayer: UIView {
             c.beginPath(); c.move(to:origin)
             c.addLine(to:guide.left); c.addLine(to:guide.right)
             c.closePath()
-            c.setFillColor(rgba(0xdaebff).withAlphaComponent(k.punt ? 0.21:0.075).cgColor)
-            c.setStrokeColor(UIColor.white.withAlphaComponent(k.punt ? 0.45:0).cgColor)
+            c.setFillColor(rgba(0xdaebff).withAlphaComponent(0.075).cgColor)
             c.fillPath()
-            if k.punt {
-                c.setLineWidth(scale)
-                for edge in [guide.left,guide.right] {
-                    c.move(to:origin); c.addLine(to:edge); c.strokePath()
-                }
-            }
             let end = guide.end, theta = atan2(end.y-origin.y,end.x-origin.x)
             c.setStrokeColor(UIColor.white.withAlphaComponent(0.88).cgColor)
             c.setLineWidth(scale*1.4); c.move(to:origin); c.addLine(to:end); c.strokePath()
@@ -2938,12 +3119,12 @@ final class KickLayer: UIView {
             c.setFillColor(rgba(0x00ff00).cgColor); c.fill(box(114,34,filled,28))
             c.setFillColor(rgba(0xff0000).cgColor); c.fill(box(114,34,min(75.6,filled),28))
         }
-        if k.punt && !k.prompt.isEmpty {
-            let str = k.prompt as NSString
+        if let notice = k.puntNotice {
+            let str = notice as NSString
             let attrs: [NSAttributedString.Key:Any] = [.font:pixel(8),.foregroundColor:UIColor.white]
             let sz = str.size(withAttributes:attrs)
             c.setFillColor(UIColor.black.withAlphaComponent(0.86).cgColor)
-            let y: CGFloat = k.puntNotice == nil ? 16:203
+            let y: CGFloat = 203
             c.fill(box(232-sz.width/2,y-9,sz.width+16,18))
             str.draw(at:CGPoint(x:240-sz.width/2,y:y-sz.height/2),withAttributes:attrs)
         }

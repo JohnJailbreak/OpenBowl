@@ -150,6 +150,107 @@ enum OfflineChecks {
         print("Straight punt return yards for ten leg ratings",returns.map { Int($0.rounded()) })
         print("Special teams timing, aim, flight, coverage, returns and scoring passed")
     }
+    static func puntAndTurnoverChecks() {
+        // A slightly early display callback must not leave a stale frame
+        // followed by a double step. Lower refresh rates still catch up.
+        var clock = KickFrameClock()
+        for i in 0..<600 {
+            let jitter = i % 2 == 0 ? 0.001 : -0.001
+            let time = 10+Double(i)/60+jitter
+            precondition(clock.steps(at:time,paused:false,returning:true) == 1)
+        }
+        precondition(clock.returnFrames == 600 && clock.longFrames == 0)
+        precondition(clock.steps(at:22,paused:true) == 0)
+        precondition(clock.steps(at:22+1.0/30,paused:false) == 2)
+        precondition(clock.steps(at:30,paused:false) == 1)
+        for hz in [30,60,120] {
+            var clock = KickFrameClock(), ticks = 0
+            _ = clock.steps(at:0,paused:true)
+            for i in 1...(3*hz) { ticks += clock.steps(at:Double(i)/Double(hz),paused:false) }
+            precondition(ticks == 180)
+        }
+        let offense = DepthChart(Campus.roster(141)), defense = DepthChart(Campus.roster(35))
+        let leg = offense.starters[offense.starterIndices[23] == nil ? 22:23].traits
+        let pat = SpecialTeams(punt:false,yard:97,skill:9,strength:9,difficulty:1,pat:true)
+        var steeredLine = false
+        for level in 0...3 {
+            var base = SpecialTeams(punt:true,yard:32,skill:leg[0],strength:leg[1],difficulty:level)
+            base.assignKickers(offense,defense)
+            precondition(base.prompt == pat.prompt && base.guideLength == pat.guideLength)
+            base.switchCoverage()
+            precondition(base.selectedSlot == nil && !base.canSwitch)
+            var direct = base
+            direct.power = 55; direct.tap()
+            precondition(direct.prompt.isEmpty)
+            direct.tap()
+            for _ in 0..<300 where direct.phase != .returning { direct.tick() }
+            var tackle = base
+            tackle.practicePunt(atCatch:true)
+            precondition(tackle.phase == .returning && tackle.unit == direct.unit && tackle.ball == direct.ball)
+            var k = base
+            k.practicePunt(atCatch:false)
+            precondition(k.phase == .flight && k.canSwitch)
+            let initial = k.selectedSlot
+            k.switchCoverage()
+            precondition(k.selectedSlot != initial)
+            while k.canSwitch && k.ticks < 1200 {
+                let free = (0..<11).filter { k.down[$0] == 0 && k.partner[$0] < 0 }
+                k.switchCoverage()
+                if !free.isEmpty {
+                    let slot = k.selectedSlot!
+                    let distance = (k.unit[slot]-k.returner).length
+                    precondition(free.contains(slot) && free.allSatisfy { (k.unit[$0]-k.returner).length >= distance })
+                    if slot < 6 && !steeredLine {
+                        var up = k, down = k
+                        up.manual = Point(0,50); down.manual = Point(0,-50)
+                        up.tick(); down.tick()
+                        steeredLine = up.unit[slot].y > down.unit[slot].y
+                    }
+                }
+                k.tick()
+            }
+            while tackle.phase == .returning && tackle.ticks < 1200 { tackle.tick() }
+            precondition(k.outcome == .tackled && k.tackler != nil && !k.landedDive)
+            precondition(k.unit == tackle.unit && k.tackler == tackle.tackler && k.liveTicks == tackle.liveTicks)
+            let i = k.tackler!, end = k
+            precondition((k.unit[i]-k.ball).length <= 15 && k.down[i] == 0 && k.partner[i] < 0)
+            for _ in 0..<100 { k.tick(); k.switchCoverage() }
+            precondition(k.liveTicks == end.liveTicks && k.ball == end.ball && k.unit == end.unit)
+            precondition(k.selectedSlot == end.selectedSlot)
+            for high in [false,true] {
+                var p = PassingDrill(live:true,yard:32,contest:true,difficulty:level,scheme:2)
+                p.dress(offense:offense,defense:defense,cpuOffense:false,cpuDefense:true,difficulty:level)
+                var spill = p
+                p.practicePick(jumping:high)
+                var height = 0.0
+                for _ in 0..<45 where p.phase == .inFlight {
+                    let f = p.flight!
+                    height = f.height+f.vertical-0.08
+                    p.advance(PassingDrill.step)
+                }
+                precondition(p.interceptor == 3 && p.chaser != nil && p.defender == nil)
+                precondition(high ? height > 30:(19...30).contains(height))
+                precondition(p.catchHigh == high && p.carryPose == (high ? .catchHigh:.run))
+                p.advance(0.4)
+                precondition(p.carryPose == .run)
+                spill.practiceFumble(defense:high)
+                precondition(spill.phase == .loose && spill.recoverer == nil)
+                spill.advance(3)
+                precondition(spill.phase == .dead && spill.carrier == -1 && !spill.outOfBounds)
+                precondition(spill.recoverer == (high ? .defender(3):.receiver(4)))
+                precondition(spill.result == (high ? .fumble:.recovered))
+                let winner = high ? spill.coverage[3]:spill.receivers[4]
+                precondition((winner.pos-spill.ballSpot).length < 17)
+                var match = Match(); match.series(32); match.resolve(spill)
+                precondition(match.side == (high ? 1:0))
+            }
+        }
+        precondition(steeredLine)
+        var endZone = PassingDrill(live:true,yard:86,contest:true)
+        endZone.practiceFumble(defense:true); endZone.advance(3)
+        precondition(endZone.outOfBounds && endZone.result == .recovered && endZone.recoverer == nil)
+        print("Punt display cadence, nearest free coverage, pursuit, frozen tackle spot, high/low picks and both fumble recoveries passed")
+    }
     static func kickoffChecks() throws {
         let legacy = try JSONEncoder().encode(Match())
         var m = try JSONDecoder().decode(Match.self,from:legacy)
@@ -383,6 +484,12 @@ enum OfflineChecks {
                     precondition(r.phase == .loose && r.spill != nil)
                     r.advance(4)
                     precondition(r.result == .fumble || r.result == .recovered)
+                    if r.outOfBounds { precondition(r.recoverer == nil) }
+                    else {
+                        precondition(r.recoverer != nil && r.recoverer != .receiver(4))
+                        if case .defender(let slot) = r.recoverer { precondition(r.result == .fumble && slot != r.tackler) }
+                        else { precondition(r.result == .recovered) }
+                    }
                     var game = Match(); game.series(32)
                     game.resolve(r)
                     precondition(game.side == (r.result == .fumble ? 1:0))
@@ -1219,7 +1326,7 @@ enum OfflineChecks {
         precondition(slow.stutter == 29 && abs(slow.carrier.velocity.x) < 0.1)
         punt.flickReturn(Point(-40,0),restore:forward)
         for _ in 0..<SkillMove.diveTicks { punt.tick() }
-        precondition(punt.outcome == .tackled && punt.dive == 0)
+        precondition(punt.outcome == .tackled && punt.dive == 0 && punt.landedDive && punt.tackler == nil)
         print("Checked possession boundaries, saved rotation and punt return motion")
     }
     static func returnSelection() throws {
@@ -1505,6 +1612,8 @@ enum OfflineChecks {
             p.awaitPunt("Florida State")
             for _ in 0..<180 { p.tick() }
             precondition(p.liveTicks == 0 && p.prompt == "Florida State DECIDES TO PUNT")
+            p.switchCoverage()
+            precondition(!p.canSwitch && p.selectedSlot == nil)
             p.tap()
             for _ in 0..<15 { p.tick() }
             precondition(p.ball.x > p.kicker.x && p.reaching && p.prompt.isEmpty)
@@ -1651,6 +1760,7 @@ enum OfflineChecks {
         print("Practice interception, kneels, rebound, inside blitz, 20 wheels and 100 short-yardage shells passed")
     }
     static func main() throws {
+        puntAndTurnoverChecks()
         practiceChecks()
         specialTeams()
         checkNFL()
