@@ -4,7 +4,7 @@
 
 Read this before starting a session. Update it at the end of every session, including sessions that leave a bug unresolved. See [AGENTS.md](AGENTS.md).
 
-**Development branch** — 0.28.0 (bundle 30) adds five preview-only celebrations above the Practice Field build list.
+**Development branch** — [Heisman 27 0.28.0, build 104.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/51686174720) (bundle 30) adds five celebrations for Practice Field only. Choose **Field Rushes** above the builds.
 
 ## Reference builds
 
@@ -160,12 +160,15 @@ The gameplay checks also run scripted Texas–Florida State and Denver–Pittsbu
 
 ## Session log
 
-### December 24, 2026 · Heisman 27 0.28.0 · Practice Field rushes · bundle 30
+### December 24, 2026 · Heisman 27 0.28.0 · Practice Field rushes · build 104.1 · bundle 30
 
 - Under Extras, hold Export Debug Log for 0.55 seconds, then choose Field Rushes. The five selectable drafts are Midfield Toss, Goalpost Parade, Victory Tunnel, Victory Spiral and Living 27. Play All lasts 46.5 seconds. Retry starts the current rush again. Rushes and the natural end both return to the picker.
 - Kept the six build buttons in place. The practice scene borrows the SpriteKit view at playback time, reuses nodes and restores the original field on exit. Wide phones show more grass at the sides. The preview never reads or updates the match, teams or save slots. All art and sound are offline. The five MP4 masters stay out of the build.
 - Local Swift checks passed. At 480 × 270, all 2,790 frames at 60 Hz matched the draft draw lists to six decimal places. Run `swiftc -O Sources/PracticeRush.swift Tests/Rushes.swift -o /tmp/rushes && /tmp/rushes` to check the atlas, poses, replay and camera coverage at widths 480, 585 and 720. The 510 throw checks and portable simulation and save checks also passed.
-- Added iPhone simulator checks for all five choices, an actual display update, Retry, audio, suspension, a muted playlist, exiting and restoring the pending setup. [102.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/51677812370/attempts/1) reached the job limit before reporting the simulator result. [102.2](https://github.com/JohnJailbreak/OpenBowl/actions/runs/51677812370/attempts/2) compiled both apps but failed the pressed-menu pixel comparison on the practice build list. The original full-width button overlapped the back arrow. Centered it between the header and builds, leaving both shadows clear, and added a check for intersecting buttons. [103.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/51683309083) passed the native tests and produced all 153 screenshots. The IPA still reported 0.27.0 (29) because Info.plist had two literal version values. Changed them to expand the Xcode marketing and bundle versions. Verify the rebuilt IPA before installing on a physical iPhone.
+- [102.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/51677812370/attempts/1) timed out. [102.2](https://github.com/JohnJailbreak/OpenBowl/actions/runs/51677812370/attempts/2) failed the pressed-menu pixel comparison. Centered Field Rushes clear of the back arrow and the first row of builds, and added a check for overlapping buttons. [103.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/51683309083) passed but the IPA still reported 0.27.0 (29). Info.plist now uses the Xcode marketing version and bundle number.
+- [104.1](https://github.com/JohnJailbreak/OpenBowl/actions/runs/51686174720) on [0b6cf24](https://github.com/JohnJailbreak/OpenBowl/commit/0b6cf2454025a6b8d5298b1560d349ee0459c652) passed the gameplay, offline, arm64 build and iPhone 16 simulator checks. The simulator selected all five rushes, checked live display callbacks, Retry, audio duration and pause, advanced a muted playlist through every transition and confirmed that the prior field and match returned. All 153 PNGs decoded. The five new highlights and both practice menus were identical to 103.1. The two existing drill lists matched 0.27.0.
+- Verified the unsigned IPA identifies as 0.28.0 (30), supports iOS 16 and contains all 13 new assets. It grew by 1,377,541 bytes over 100.2. All 275 existing files other than the executable and Info.plist matched 100.2 byte for byte. SHA-256 for the IPA is `f22e11e60706c51a9eb7236cb8bb340494ebb8a3fec7041215aa654f150edce6`.
+- The practice build remains on `heisman-27`. No physical iPhone test yet. Next, watch Play All on a phone with sound on, background and resume during a rush, and check frame pacing during Living 27.
 
 ### December 23, 2026 · Heisman 27 0.27.0 · Punts and turnovers · build 100.2 · bundle 29
 
