@@ -417,7 +417,12 @@ extension Desk {
     func openFieldTests() {
         guard practiceSession == nil else { return }
         let c = menuPage("PRACTICE FIELD",topBack:true) { self.home(3) }
-        c.label("SELECT BUILD",240,47,8,0xafc5dd)
+        let rushes = c.tile("FIELD RUSHES",box(29,31,422,30),fill:0x154780,art:{ p in
+            p.label("FIELD RUSHES",12,10,10,white,.left)
+            p.label("5 ANIMATIONS",393,11,8,MenuCanvas.yellow,.right)
+            p.polygon([(402,9),(411,15),(402,21)],MenuCanvas.yellow)
+        }) { self.practiceRushMenu() }
+        rushes.accessibilityValue = "5 animations"
         let releases = PracticeBuild.releases
         for (i,build) in releases.enumerated() {
             let x = i == releases.count-1 && i%2 == 0 ? 138:29+(i%2)*218
@@ -1897,7 +1902,9 @@ extension Desk {
             guard UIFont(name:"PixelOperator8-Bold",size:8) != nil else { fatalError("Pixel font missing") }
             let root = FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0]
             func grab(_ name: String) {
-                if self.inGame && !self.pitch.isPaused {
+                if self.practiceRush != nil {
+                    precondition(self.inGame && !self.pitch.isPaused && self.scoreLabel == nil)
+                } else if self.inGame && !self.pitch.isPaused {
                     precondition(self.scoreLabel?.window != nil, "Missing score strip on "+name)
                     precondition(self.pitch.bounds.size == self.view.bounds.size, "Clipped pitch")
                 } else {
@@ -2045,6 +2052,7 @@ extension Desk {
             let latest = PracticeBuild.releases[0], newBuild = "BUILD "+latest.number
             precondition(Set(PracticeBuild.releases.flatMap { $0.drills }) == Set(FieldTest.allCases))
             precondition(latest.drills.count == 9 && Set(latest.drills).count == 9)
+            checkMenuButton("FIELD RUSHES",box(29,31,422,30),true)
             checkMenuButton(newBuild,box(29,68,204,51),true)
             checkMenuButton("BUILD 78.1",box(247,68,204,51),false)
             checkMenuButton("BUILD 75.1",box(29,130,204,51),true)
@@ -2754,8 +2762,11 @@ extension Desk {
                 guard n < tests.count else {
                     self.fieldTests(); tap("arrow.left"); tap(newBuild)
                     self.checkReturnDrills(grab) {
-                        self.fieldTests(); tap("arrow.left"); tap("arrow.left")
-                        self.checkNFL(tap,grab) { referenceScreens { returnScreens() } }
+                        self.fieldTests(); tap("arrow.left")
+                        self.checkPracticeRushes(tap,grab) {
+                            tap("arrow.left")
+                            self.checkNFL(tap,grab) { referenceScreens { returnScreens() } }
+                        }
                     }
                     return
                 }

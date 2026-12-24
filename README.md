@@ -59,11 +59,13 @@ The app includes 427 home fields across FBS, FCS and Division II, plus neutral v
 6. In **Dynasty**, play or simulate weeks, train players, upgrade facilities and recruit. The **QB Career** demo follows a high school senior through Signing Day.
 7. Tap the pause bars above the field. Use **Cam Zoom** to change the camera and **Replays** to cycle through Off, Dynamic and Every Play. The three controller rows are inactive on touch. Tap the white triangle to resume or **Game Paused** to open the box score and other match options.
 
-### Practice a single play
+### Practice Field
 
 In **Extras**, hold **Export Debug Log** for just over half a second to open **Practice Field**. Choose **Build 100.1** for nine kick and turnover drills, including when you install the 100.2 release. **Build 75.1** keeps all 13 original drills. Builds with no new drills are gray. A short tap still opens the log.
 
-**Retry** restarts the same setup and **Drills** takes you back to the list. From there, the back arrow returns to build selection, then to Extras. Practice leaves your saves and exhibition teams alone.
+**Field Rushes** is above the builds. Tap **Midfield Toss**, **Goalpost Parade**, **Victory Tunnel**, **Victory Spiral** or **Living 27** to preview a Florida win. **Play All** runs all five in order. During a preview, **Retry** repeats the current rush and **Rushes** returns to the five choices. These celebrations appear only in Practice Field.
+
+For drills, **Retry** restarts the same setup and **Drills** takes you back to the list. From there, the back arrow returns to build selection, then to Extras. Practice leaves your saves and exhibition teams alone.
 
 | Choose | What to try |
 | --- | --- |
