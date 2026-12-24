@@ -417,10 +417,11 @@ extension Desk {
     func openFieldTests() {
         guard practiceSession == nil else { return }
         let c = menuPage("PRACTICE FIELD",topBack:true) { self.home(3) }
-        let rushes = c.tile("FIELD RUSHES",box(29,31,422,30),fill:0x154780,art:{ p in
-            p.label("FIELD RUSHES",12,10,10,white,.left)
-            p.label("5 ANIMATIONS",393,11,8,MenuCanvas.yellow,.right)
-            p.polygon([(402,9),(411,15),(402,21)],MenuCanvas.yellow)
+        // Keep the pressed tile and its shadow clear of Back and the first row.
+        let rushes = c.tile("FIELD RUSHES",box(90,30,300,29),fill:0x154780,art:{ p in
+            p.label("FIELD RUSHES",12,9.5,10,white,.left)
+            p.label("5 ANIMATIONS",270,10.5,8,MenuCanvas.yellow,.right)
+            p.polygon([(279,8.5),(288,14.5),(279,20.5)],MenuCanvas.yellow)
         }) { self.practiceRushMenu() }
         rushes.accessibilityValue = "5 animations"
         let releases = PracticeBuild.releases
@@ -2052,7 +2053,12 @@ extension Desk {
             let latest = PracticeBuild.releases[0], newBuild = "BUILD "+latest.number
             precondition(Set(PracticeBuild.releases.flatMap { $0.drills }) == Set(FieldTest.allCases))
             precondition(latest.drills.count == 9 && Set(latest.drills).count == 9)
-            checkMenuButton("FIELD RUSHES",box(29,31,422,30),true)
+            let buildControls = self.board.subviews.compactMap { $0 as? MenuButton }
+            for (i,button) in buildControls.enumerated() {
+                precondition(buildControls.prefix(i).allSatisfy { !$0.frame.intersects(button.frame) },
+                             "Overlapping practice buttons")
+            }
+            checkMenuButton("FIELD RUSHES",box(90,30,300,29),true)
             checkMenuButton(newBuild,box(29,68,204,51),true)
             checkMenuButton("BUILD 78.1",box(247,68,204,51),false)
             checkMenuButton("BUILD 75.1",box(29,130,204,51),true)
