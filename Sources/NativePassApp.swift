@@ -287,6 +287,7 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
         #endif
     }
     @objc func resign() {
+        practiceRush?.setActive(false)
         Audio.shared.setActive(false)
         GameDiagnostics.shared.event("APP","resign playing=\(playing) inGame=\(inGame)")
         if playing && !scene.endPlay { pausePage() }
@@ -299,6 +300,7 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
     }
     @objc private func activated() {
         Audio.shared.setActive(true)
+        practiceRush?.setActive(true)
         GameDiagnostics.shared.event("APP","active")
         recordEnvironment()
     }
@@ -337,6 +339,7 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
         }
         pitch.frame = view.bounds
         scene.fit(view.bounds.size)
+        practiceRush?.fit(view.bounds.size)
         fitBoard()
     }
     func fitBoard() {
@@ -367,6 +370,7 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
         present(a,animated:true)
     }
     func screen(_ color: Int = navy,field: Bool = false,caller: String = #function) {
+        if practiceRush != nil { pitch.presentScene(scene) }
         if let canvas = menuCanvas {
             canvas.removeFromSuperview()
             menuCanvas = nil
