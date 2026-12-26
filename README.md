@@ -61,7 +61,7 @@ The app includes 427 home fields across FBS, FCS and Division II, plus neutral v
 
 ### Practice Field
 
-In **Extras**, hold **Export Debug Log** for just over half a second to open **Practice Field**. Choose **Build 100.1** for nine kick and turnover drills, including when you install the 100.2 release. **Build 75.1** keeps all 13 original drills. Builds with no new drills are gray. A short tap still opens the log.
+In **Extras**, hold **Export Debug Log** for just over half a second to open **Practice Field**. Choose **Build 100.1** for nine kick and turnover drills. **Build 75.1** keeps all 13 original drills. Builds with no new drills are gray. A short tap still opens the log.
 
 **Field Rushes** is above the builds. Tap **Midfield Toss**, **Goalpost Parade**, **Victory Tunnel**, **Victory Spiral** or **Living 27** to preview a Florida win. **Play All** runs all five in order. During a preview, **Retry** repeats the current rush and **Rushes** returns to the five choices. These celebrations appear only in Practice Field.
 
@@ -88,7 +88,7 @@ Play a **College Exhibition** to hear matchup introductions, down and distance, 
 
 Pick **NFL Exhibition** for its own set of 12,936 offline recordings. All 32 clubs have touchdown, sack, first-down and win calls. The booth can name the runner, intended receiver, tackler, pass rusher or scorer when a recording matches the active player. Listen for an opening matchup, a previous-drive recap, weather, crowd reactions, individual cadence, return spots, the PA reading a tied score and the final sign-off. Stadium music and team traditions depend on the venue. Quick snaps clear queued commentary.
 
-High school, Dynasty, Career, practice and full-game simulations stay silent during gameplay.
+High school, Dynasty, Career, practice drills and full-game simulations stay silent during gameplay. **Field Rushes** has its own crowd and band audio and follows the speaker setting.
 
 See the [audio guide](AudioArchive) to search the full recording index or rebuild the offline selection.
 

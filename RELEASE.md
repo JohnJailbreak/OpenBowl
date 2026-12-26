@@ -1,5 +1,13 @@
 # Heisman 27 release notes
 
+## 0.28.0
+
+### Field Rushes in Practice Field
+
+- In **Extras**, hold **Export Debug Log** for just over half a second to open **Practice Field**. Tap **Field Rushes** above the builds.
+- Watch Florida fans celebrate a 27–24 win in **Midfield Toss**, **Goalpost Parade**, **Victory Tunnel**, **Victory Spiral** or **Living 27**. These celebrations appear only in Practice Field.
+- Tap **Play All** to watch all five in order. **Retry** restarts the current rush and **Rushes** returns to the picker. The speaker button controls the crowd and band audio.
+
 ## 0.27.0
 
 ### Punts and turnovers
